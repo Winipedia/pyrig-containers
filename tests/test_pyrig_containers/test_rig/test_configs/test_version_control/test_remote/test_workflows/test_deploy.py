@@ -1,4 +1,4 @@
-"""Tests for the container-image deployment workflow call."""
+"""Test module."""
 
 from pyrig_containers.rig.configs.version_control.remote.workflows.deploy import (
     DeployWorkflowConfigFile,
@@ -6,10 +6,10 @@ from pyrig_containers.rig.configs.version_control.remote.workflows.deploy import
 
 
 class TestDeployWorkflowConfigFile:
-    """Test container-image workflow integration."""
+    """Test class."""
 
     def test_job_container_image(self) -> None:
-        """Check the workflow reference and forwarded permissions."""
+        """Test method."""
         workflow = DeployWorkflowConfigFile.I
         job = workflow.job_as_dict(workflow.job_container_image)["container-image"]
         assert job["uses"] == "$/.github/workflows/container-image.yml"
@@ -20,6 +20,6 @@ class TestDeployWorkflowConfigFile:
         assert "steps" not in job
 
     def test_jobs(self) -> None:
-        """Check the container-image call is included alongside base jobs."""
+        """Test method."""
         workflow = DeployWorkflowConfigFile.I
         assert workflow.job_container_image in workflow.jobs()

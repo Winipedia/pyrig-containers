@@ -1,4 +1,4 @@
-"""module."""
+"""Test module."""
 
 from pathlib import Path
 
@@ -121,7 +121,7 @@ ENTRYPOINT ["uv", "run", "pyrig-containers"]
         assert str(ContainerfileConfigFile.I.install_dependencies_args()) == ("uv sync")
 
     def test_package_manager_environment(self) -> None:
-        """Test the package manager environment settings."""
+        """Test method."""
         assert ContainerfileConfigFile.I.package_manager_environment() == {
             "UV_COMPILE_BYTECODE": "1",
             "UV_LOCKED": "1",

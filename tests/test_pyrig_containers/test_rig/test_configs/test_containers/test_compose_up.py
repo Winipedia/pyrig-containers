@@ -37,7 +37,7 @@ def test_execute_compose_up(  # noqa: PLR0913
     *,
     on_linux: bool,
 ) -> None:
-    """Check that the script pulls or builds the app image."""
+    """Test function."""
     if not on_linux:
         return
     project = f"pyrigtest{uuid4().hex}"

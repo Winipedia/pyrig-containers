@@ -85,8 +85,9 @@ development dependencies.
 `ContainerfileConfigFile` generates a `Containerfile` at the project root. It
 starts from a slim Python base image matching the highest Python version the
 project supports, then copies in the `uv` binary — sourced via a
-`PackageManager` override (`container_image`) that supplies the image and its
-paths — followed by the project's metadata, lock file, and source package.
+`PackageManager` override (`container_binary_copy_spec`) that supplies the
+image and its paths — followed by the project's metadata, lock file, and
+source package.
 It installs only non-development dependencies with `uv`, then creates a
 non-root `appuser` (UID 1000), assigns it ownership of the workdir, and
 switches to that user. The entrypoint runs `uv run <project-name>`;
@@ -121,8 +122,8 @@ removes orphaned containers. Additional arguments are forwarded to
 
 `ContainerEngine` wraps Podman. It provides the command arguments used to
 authenticate with a registry, to build and tag an image from the
-Containerfile, to save and load image archives, to push an individual tag, and
-to run Compose commands. It contributes `podman-compose` as a development
+Containerfile, to save image archives, to create and push manifests, and to run
+Compose commands. It contributes `podman-compose` as a development
 dependency and a Podman badge to the project's README.
 
 ### Container registry
@@ -137,8 +138,9 @@ project's README.
 
 `ContainerImageWorkflowConfigFile` generates the reusable `container-image.yml`
 workflow, called by deploy after a successful release. Its `build` job builds
-the image and uploads an archive. The `publish` job downloads that image and
-pushes it to GHCR under the released version (`:<version>`) and `:latest`,
+images on native AMD64 and ARM64 runners and uploads an OCI archive for each.
+The `publish` job downloads the archives, assembles a multi-platform manifest,
+and pushes it to GHCR under the released version (`:<version>`) and `:latest`,
 using the automatic `GITHUB_TOKEN` without rebuilding.
 
 ## API Reference

@@ -9,11 +9,7 @@ from pyrig.rig.tools.version_control.remote.controller import RemoteVersionContr
 
 
 class ContainerRegistry(Tool):
-    """GitHub Container Registry (GHCR) wrapper.
-
-    Provides the registry host, the project's fully qualified image
-    reference within it, and badge metadata for GHCR.
-    """
+    """Provide GitHub Container Registry wrapper."""
 
     @override
     def dev_dependencies(self) -> tuple[str, ...]:

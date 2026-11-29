@@ -84,7 +84,14 @@ class ComposeConfigFile(YMLDictConfigFile):
         }
 
     def override_file(self, mode: str) -> Path:
-        """Return the path to the Compose override for the selected mode."""
+        """Return the Compose override path for a mode.
+
+        Args:
+            mode: Override mode used in the filename.
+
+        Returns:
+            Path to the override file.
+        """
         path = self.path()
         return path.with_suffix(f".{mode}{path.suffix}")
 
@@ -108,7 +115,14 @@ class ComposeConfigFile(YMLDictConfigFile):
         self,
         service: Callable[[], dict[str, Any]],
     ) -> dict[str, dict[str, Any]]:
-        """Call a service builder and key its settings by the derived name."""
+        """Call a service builder and key its settings by the derived name.
+
+        Args:
+            service: Service settings builder.
+
+        Returns:
+            Mapping from the derived service name to its settings.
+        """
         settings = service()
         return {self.service_name(service): settings}
 
@@ -121,7 +135,14 @@ class ComposeConfigFile(YMLDictConfigFile):
         return self.service(**self.service_app_settings())
 
     def service_name(self, method: Callable[[], dict[str, Any]]) -> str:
-        """Derive a kebab-case service name from a `service_*` method."""
+        """Derive a kebab-case service name from a `service_*` method.
+
+        Args:
+            method: Service settings builder.
+
+        Returns:
+            Derived service name.
+        """
         return snake_to_kebab_case(
             normalize_func_name(method).removeprefix(
                 f"{self.service.__name__}_",

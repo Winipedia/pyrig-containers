@@ -1,4 +1,4 @@
-"""module."""
+"""Test module."""
 
 from pyrig_containers.rig.tools.containers.registry import ContainerRegistry
 

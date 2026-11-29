@@ -9,15 +9,7 @@ from pyrig.rig.tools.base.tool import Group, Tool
 
 
 class ContainerEngine(Tool):
-    """`podman` command wrapper.
-
-    Constructs `podman` command arguments for authenticating with a registry
-    and building, archiving, loading, and pushing container images. It also
-    constructs arguments for running Compose commands with selected files.
-    Call `login_args` to authenticate, `build_args` to build and tag the image,
-    then `push_args` to publish each tag to the registry. Use `save_args` and
-    `load_args` to transfer images between runners without rebuilding.
-    """
+    """Build Podman and Compose command arguments."""
 
     @override
     def dev_dependencies(self) -> tuple[str, ...]:
@@ -50,19 +42,12 @@ class ContainerEngine(Tool):
         tags: Iterable[str] = (),
         context: str = ".",
     ) -> Args:
-        """Build args to build and tag an image from the build context.
-
-        Constructs `podman build --tag=<tag>... <context>`, repeating
-        `--tag` for each provided tag and inserting `*args` before the
-        context. No `--file` is passed, so podman discovers the
-        `Containerfile` in the build context automatically.
+        """Return arguments to build and tag an image.
 
         Args:
-            *args: Additional arguments appended before the context (e.g.
-                `--file` to point at a specific Containerfile, or
-                `--no-cache`).
-            tags: Image references to tag the built image with. Defaults to none.
-            context: Build context directory. Defaults to the current directory.
+            *args: Additional arguments before the build context.
+            tags: Image references to assign to the image.
+            context: Build context directory.
 
         Returns:
             Args for the `podman build` command.
@@ -78,13 +63,8 @@ class ContainerEngine(Tool):
     ) -> Args:
         """Return Compose up arguments for the production environment.
 
-        This adds the following flags to the Compose up command:
-            - `--remove-orphans`: Remove containers for services not defined in the
-                Compose files.
-            - `--force-recreate`: Recreate containers even if their configuration
-                and image haven't changed.
-            - `--wait`: Wait for containers to be healthy/ready.
-            - `--detach`: Run containers in the background.
+        Removes orphaned containers, recreates services, waits for readiness,
+        and runs them in the background.
 
         Args:
             *args: Additional arguments for the Compose up command.
@@ -105,18 +85,6 @@ class ContainerEngine(Tool):
             wait=True,
             detach=True,
         )
-
-    def load_args(self, *args: str, input_: str) -> Args:
-        """Build args to load an image archive.
-
-        Args:
-            *args: Additional arguments appended to the command.
-            input_: Archive path, image-layout directory, or archive URL.
-
-        Returns:
-            Args for the `podman load` command.
-        """
-        return self.args("load", f"--input={input_}", *args)
 
     def login_args(
         self,
@@ -144,40 +112,72 @@ class ContainerEngine(Tool):
             *args,
         )
 
-    def push_args(self, *args: str, tag: str) -> Args:
-        """Build args to push a tagged image to its registry.
-
-        Constructs `podman push <tag>`, appending `*args` at the end.
-        A destination reference may be supplied as the first extra argument.
+    def manifest_create_args(self, *args: str, manifest: str) -> Args:
+        """Return arguments to create a manifest.
 
         Args:
-            *args: Additional arguments appended to the command.
-            tag: Image reference to push. If no destination is supplied,
-                this must include the target registry (e.g.
-                `ghcr.io/owner/repo:latest`).
+            *args: Additional arguments after the manifest name.
+            manifest: Local manifest name.
 
         Returns:
-            Args for the `podman push` command.
+            Arguments for `podman manifest create`.
         """
-        return self.args("push", tag, *args)
+        return self.manifest_args("create", manifest, *args)
 
-    def save_args(self, *args: str, image: str, output: str) -> Args:
-        """Build args to save an image in a Docker archive.
+    def manifest_push_all_args(
+        self,
+        *args: str,
+        manifest: str,
+        destination: str,
+    ) -> Args:
+        """Return arguments to push a manifest and all its images.
+
+        Args:
+            *args: Additional arguments before the manifest name.
+            manifest: Local manifest name.
+            destination: Destination image reference.
+
+        Returns:
+            Arguments for `podman manifest push --all`.
+        """
+        return self.manifest_push_args(
+            "--all",
+            *args,
+            manifest=manifest,
+            destination=destination,
+        )
+
+    def save_args(
+        self,
+        *args: str,
+        image: str,
+        output: str,
+        format_: str | None = None,
+    ) -> Args:
+        """Build args to save an image in an archive.
 
         Args:
             *args: Additional arguments appended before the image reference.
             image: Local image reference to save.
             output: Archive file path.
+            format_: Archive format, or `None` to use `archive_format()`.
 
         Returns:
             Args for the `podman save` command.
         """
+        if format_ is None:
+            format_ = self.archive_format()
         return self.args(
             "save",
+            f"--format={format_}",
             f"--output={output}",
             *args,
             image,
         )
+
+    def archive_format(self) -> str:
+        """Return the image archive format."""
+        return "oci-archive"
 
     def compose_up_files_args(
         self,
@@ -192,7 +192,7 @@ class ContainerEngine(Tool):
             *args: Arguments for the `up` command.
             files: Compose files to include.
             compose_args: Additional arguments for the Compose provider.
-            **kwargs: Additional keyword arguments passed to the method.
+            **kwargs: Boolean options passed to `compose_up_args`.
 
         Returns:
             Arguments for `podman-compose up`.
@@ -207,6 +207,19 @@ class ContainerEngine(Tool):
             ),
             **kwargs,
         )
+
+    def manifest_push_args(self, *args: str, manifest: str, destination: str) -> Args:
+        """Return arguments to push a manifest.
+
+        Args:
+            *args: Additional arguments before the manifest name.
+            manifest: Local manifest name.
+            destination: Destination image reference.
+
+        Returns:
+            Arguments for `podman manifest push`.
+        """
+        return self.manifest_args("push", *args, manifest, destination)
 
     def compose_up_args(  # noqa: PLR0913
         self,
@@ -253,6 +266,17 @@ class ContainerEngine(Tool):
             *up_args,
             *args,
         )
+
+    def manifest_args(self, *args: str) -> Args:
+        """Return arguments for a manifest command.
+
+        Args:
+            *args: Arguments following `podman manifest`.
+
+        Returns:
+            Arguments for `podman manifest`.
+        """
+        return self.args("manifest", *args)
 
     def compose_args(self, *args: str) -> Args:
         """Return arguments for the Compose provider.

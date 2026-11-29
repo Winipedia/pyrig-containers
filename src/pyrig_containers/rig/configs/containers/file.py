@@ -18,21 +18,11 @@ from pyrig_containers.rig.tools.packages.manager import (
 
 
 class ContainerfileConfigFile(StringConfigFile):
-    """The project's `Containerfile`, built from a Python slim base image.
-
-    Copies in required binaries, installs runtime dependencies with uv, and
-    runs the project as a non-root user (`appuser`, UID 1000).
-    """
+    """Generate a Python container image running as a non-root user."""
 
     @override
     def content(self) -> str:
-        """Build the required `Containerfile` text.
-
-        Returns:
-            Containerfile instructions that copy in required binaries,
-            install the project's runtime dependencies, and run the project
-            as the non-root `appuser` user.
-        """
+        """Return the generated Containerfile instructions."""
         return f"""{self.from_image()}
 {self.workdir()}
 
@@ -57,12 +47,7 @@ class ContainerfileConfigFile(StringConfigFile):
 
     @override
     def extension_separator(self) -> str:
-        """Return an empty string, overriding the default `.` separator.
-
-        Prevents a trailing dot from being appended when the extension is
-        empty, so the filename remains `Containerfile` instead of
-        `Containerfile.`.
-        """
+        """Return an empty separator to avoid a trailing dot."""
         return ""
 
     @override

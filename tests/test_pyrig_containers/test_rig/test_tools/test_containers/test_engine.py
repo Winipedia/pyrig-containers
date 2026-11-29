@@ -1,4 +1,4 @@
-"""module."""
+"""Test module."""
 
 from pathlib import Path
 
@@ -9,6 +9,10 @@ from pyrig_containers.rig.tools.containers.engine import ContainerEngine
 
 class TestContainerEngine:
     """Test class."""
+
+    def test_archive_format(self) -> None:
+        """Test method."""
+        assert ContainerEngine.I.archive_format() == "oci-archive"
 
     def test_build_args(self) -> None:
         """Test method."""
@@ -97,7 +101,7 @@ class TestContainerEngine:
         ) == ("podman-compose", "--file=compose.yml", "--quiet", "up")
 
     def test_compose_up_production_args(self) -> None:
-        """Test production Compose up arguments."""
+        """Test method."""
         assert tuple(
             ContainerEngine.I.compose_up_production_args(
                 "--quiet",
@@ -154,12 +158,6 @@ class TestContainerEngine:
             == "https://github.com/podman-container-tools/podman"
         )
 
-    def test_load_args(self) -> None:
-        """Check the archive input."""
-        assert str(ContainerEngine.I.load_args(input_="image.tar")) == (
-            "podman load --input=image.tar"
-        )
-
     def test_login_args(self) -> None:
         """Test method."""
         random_string = "something"
@@ -183,30 +181,75 @@ class TestContainerEngine:
             f"podman login ghcr.io --username=user --password={random_string} --tls-verify=false"  # noqa: E501
         )
 
+    def test_manifest_args(self) -> None:
+        """Test method."""
+        assert tuple(ContainerEngine.I.manifest_args("inspect", "manifest")) == (
+            "podman",
+            "manifest",
+            "inspect",
+            "manifest",
+        )
+
+    def test_manifest_create_args(self) -> None:
+        """Test method."""
+        assert tuple(
+            ContainerEngine.I.manifest_create_args("--amend", manifest="manifest"),
+        ) == ("podman", "manifest", "create", "manifest", "--amend")
+
+    def test_manifest_push_all_args(self) -> None:
+        """Test method."""
+        args = ContainerEngine.I.manifest_push_all_args(
+            "--quiet",
+            manifest="manifest",
+            destination="registry/image:tag",
+        )
+        assert tuple(args) == (
+            "podman",
+            "manifest",
+            "push",
+            "--all",
+            "--quiet",
+            "manifest",
+            "registry/image:tag",
+        )
+
+    def test_manifest_push_args(self) -> None:
+        """Test method."""
+        args = ContainerEngine.I.manifest_push_args(
+            "--quiet",
+            manifest="manifest",
+            destination="registry/image:tag",
+        )
+        assert tuple(args) == (
+            "podman",
+            "manifest",
+            "push",
+            "--quiet",
+            "manifest",
+            "registry/image:tag",
+        )
+
     def test_name(self) -> None:
         """Test method."""
         result = ContainerEngine.I.name()
         assert result == "podman"
 
-    def test_push_args(self) -> None:
-        """Test method."""
-        result = ContainerEngine.I.push_args(
-            tag="ghcr.io/owner/repo:latest",
-        )
-        assert str(result) == "podman push ghcr.io/owner/repo:latest"
-        result = ContainerEngine.I.push_args(
-            "ghcr.io/owner/repo:latest",
-            "--tls-verify=false",
-            tag="image-tag",
-        )
-        assert str(result) == (
-            "podman push image-tag ghcr.io/owner/repo:latest --tls-verify=false"
-        )
-
     def test_save_args(self) -> None:
-        """Check the archive format and image references."""
+        """Test method."""
         result = ContainerEngine.I.save_args(
             image="image:latest",
             output="image.tar",
         )
-        assert str(result) == ("podman save --output=image.tar image:latest")
+        assert str(result) == (
+            "podman save --format=oci-archive --output=image.tar image:latest"
+        )
+        result = ContainerEngine.I.save_args(
+            "--quiet",
+            image="image:latest",
+            output="image.tar",
+            format_="docker-archive",
+        )
+        assert str(result) == (
+            "podman save --format=docker-archive --output=image.tar "
+            "--quiet image:latest"
+        )
