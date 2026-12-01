@@ -110,6 +110,10 @@ enables `no-new-privileges` at runtime. `ComposeBuildConfigFile` generates the
 `ComposePullConfigFile` generates the `compose.pull.yml` override, which selects
 the registry's `latest` image and always pulls it when the service starts.
 
+The `pyrig-env` plugin generates an empty `.env` file at the project root.
+`podman-compose` automatically detects and loads this file, allowing you to add
+values used by Compose configuration.
+
 `ComposeUpConfigFile` generates `scripts/compose-up.sh`. With the project's virtual
 environment activated (e.g.: via `uv run`), run `bash scripts/compose-up.sh build`
 or `bash scripts/compose-up.sh pull` from the project root. The generated command

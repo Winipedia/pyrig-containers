@@ -87,6 +87,9 @@ We do not guarantee compatibility with Docker or other container engines.
   root.
 - **Compose files** — a shared `compose.yml` and overrides for building locally
   or pulling the published image.
+- **Environment file** — the `pyrig-env` plugin generates an empty `.env` file
+  at the project root. `podman-compose` automatically detects and loads it, so
+  you can add values for Compose configuration there.
 - **Compose up script** — a `scripts/compose-up.sh` script to simplify running Compose
   commands with the correct files and arguments.
 - **Container tooling** — wrappers for the container engine (Podman) and the

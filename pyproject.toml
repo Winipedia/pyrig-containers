@@ -1,6 +1,6 @@
 [project]
 name = "pyrig-containers"
-version = "4.17.0"
+version = "4.18.0"
 description = "A pyrig plugin to integrate containers."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -28,6 +28,7 @@ classifiers = [
 ]
 dependencies = [
   "pyrig>=19.57.0",
+  "pyrig-env>=1.2.8",
   "pyrig-runtime>=3.28.0",
 ]
 
@@ -87,6 +88,7 @@ root = "src"
 [tool.deptry.per_rule_ignores]
 DEP002 = [
   "pyrig",
+  "pyrig-env",
 ]
 
 [tool.pytest]
