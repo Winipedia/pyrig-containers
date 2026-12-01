@@ -205,12 +205,20 @@ podman \
         step = ContainerImageWorkflowConfigFile.I.step_login_container_registry()
         assert (
             step["run"]
-            == r'''podman \
+            == r"""printf \
+  '%s' \
+  "${PASSWORD}" \
+  | \
+  podman \
   login \
   ghcr.io \
-  --username="${ACTOR}" \
-  --password="${TOKEN}"'''
+  --username="${USERNAME}" \
+  --password-stdin"""
         )
+        assert step["env"] == {
+            "USERNAME": "${{ github.actor }}",
+            "PASSWORD": "${{ secrets.GITHUB_TOKEN }}",
+        }
 
     def test_step_push_latest(self) -> None:
         """Test method."""

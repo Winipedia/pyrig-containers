@@ -119,21 +119,21 @@ class ContainerImageWorkflowConfigFile(WorkflowConfigFile):
         """Build a step that logs podman in to the container registry.
 
         Authenticates as the workflow actor, using the automatic
-        `GITHUB_TOKEN` secret as the password.
+        `GITHUB_TOKEN` secret as the password supplied on stdin.
 
         Returns:
             Step that runs `podman login` against the registry.
         """
-        actor_var, token_var = "ACTOR", "TOKEN"
+        var_username, var_pw = "USERNAME", "PASSWORD"
         return self.step(
-            run=ContainerEngine.I.login_args(
+            run=ContainerEngine.I.login_pipe_var_stdin_args(
                 registry=ContainerRegistry.I.host(),
-                username=self.insert_parameter_expansion(actor_var),
-                password=self.insert_parameter_expansion(token_var),
+                username=self.insert_parameter_expansion(var_username),
+                password=var_pw,
             ).multiline(),
             env={
-                actor_var: self.insert_actor(),
-                token_var: self.insert_github_token(),
+                var_username: self.insert_actor(),
+                var_pw: self.insert_github_token(),
             },
         )
 

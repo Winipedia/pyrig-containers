@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import pytest
 from pyrig.core.subprocesses import Args
 
 from pyrig_containers.rig.tools.containers.engine import ContainerEngine
@@ -160,25 +161,56 @@ class TestContainerEngine:
 
     def test_login_args(self) -> None:
         """Test method."""
-        random_string = "something"
         result = ContainerEngine.I.login_args(
             registry="ghcr.io",
             username="user",
-            password=random_string,  # nosec: B106
         )
-        assert (
-            str(result)
-            == f"podman login ghcr.io --username=user --password={random_string}"
-        )
-        random_string = "something"
+        assert str(result) == "podman login ghcr.io --username=user --password-stdin"
         result = ContainerEngine.I.login_args(
             "--tls-verify=false",
             registry="ghcr.io",
             username="user",
-            password=random_string,  # nosec: B106
         )
         assert str(result) == (
-            f"podman login ghcr.io --username=user --password={random_string} --tls-verify=false"  # noqa: E501
+            "podman login ghcr.io --username=user --password-stdin --tls-verify=false"
+        )
+
+    def test_login_pipe_stdin_args(self) -> None:
+        """Test the shell pipeline and forwarding of extra login arguments."""
+        result = ContainerEngine.I.login_pipe_stdin_args(
+            "--tls-verify=false",
+            registry="registry.example",
+            username='"${USERNAME}"',
+            password='"${PASSWORD}"',  # noqa: S106
+        )
+        assert isinstance(result, Args)
+        assert tuple(result) == (
+            "printf",
+            "'%s'",
+            '"${PASSWORD}"',
+            "|",
+            "podman",
+            "login",
+            "registry.example",
+            '--username="${USERNAME}"',
+            "--password-stdin",
+            "--tls-verify=false",
+        )
+
+    @pytest.mark.parametrize("password_var", ["PASSWORD", "_password2"])
+    def test_login_pipe_var_stdin_args(self, password_var: str) -> None:
+        """Test the shell-variable login pipeline."""
+        result = ContainerEngine.I.login_pipe_var_stdin_args(
+            "--tls-verify=false",
+            registry="registry.example",
+            username='"${USERNAME}"',
+            password=password_var,
+        )
+        assert result == ContainerEngine.I.login_pipe_stdin_args(
+            "--tls-verify=false",
+            registry="registry.example",
+            username='"${USERNAME}"',
+            password=f'"${{{password_var}}}"',
         )
 
     def test_manifest_args(self) -> None:

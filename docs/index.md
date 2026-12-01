@@ -145,7 +145,8 @@ workflow, called by deploy after a successful release. Its `build` job builds
 images on native AMD64 and ARM64 runners and uploads an OCI archive for each.
 The `publish` job downloads the archives, assembles a multi-platform manifest,
 and pushes it to GHCR under the released version (`:<version>`) and `:latest`,
-using the automatic `GITHUB_TOKEN` without rebuilding.
+passing the automatic `GITHUB_TOKEN` to Podman through `--password-stdin` without
+rebuilding.
 
 ## API Reference
 

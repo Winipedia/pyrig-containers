@@ -113,14 +113,18 @@
         "id": "login-container-registry"
         "shell": "bash"
         "run": |-
-          podman \
+          printf \
+            '%s' \
+            "${PASSWORD}" \
+            | \
+            podman \
             login \
             ghcr.io \
-            --username="${ACTOR}" \
-            --password="${TOKEN}"
+            --username="${USERNAME}" \
+            --password-stdin
         "env":
-          "ACTOR": "${{ github.actor }}"
-          "TOKEN": "${{ secrets.GITHUB_TOKEN }}"
+          "USERNAME": "${{ github.actor }}"
+          "PASSWORD": "${{ secrets.GITHUB_TOKEN }}"
       -
         "name": "Push Version"
         "id": "push-version"
