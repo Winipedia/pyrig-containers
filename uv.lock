@@ -1319,7 +1319,7 @@ wheels = [
 
 [[package]]
 name = "pyrig"
-version = "19.59.2"
+version = "19.60.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "inquirerpy" },
@@ -1330,9 +1330,9 @@ dependencies = [
     { name = "tomli-w" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9c/b1/6b219f23343c6422416202492c62bf6ef5b3ad0dfc48ff253da1f9ab2d2d/pyrig-19.59.2.tar.gz", hash = "sha256:250fd31bb38577b6a2a32243b5101a0c93535da2aee84e7b29185a78cd7f06c7", size = 116451, upload-time = "2026-11-29T13:13:41.231Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/cd/d2/0f7d5994195f9ce608100d10fedec367291cf94a19de69fc59714342e37d/pyrig-19.60.0.tar.gz", hash = "sha256:0bab35c0ad4a6b2215e941e14e1801440f29e472d39fdf325ea2cf00cfbf76bf", size = 116493, upload-time = "2026-12-01T11:28:20.783Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fa/f7/ba36b0f6ae56987e3cb3e6df4e45ce5862473f2fb921f47428a308c62435/pyrig-19.59.2-py3-none-any.whl", hash = "sha256:29e0dd7a1aae1781b764859a6d559ab24a4eff2283d0041dab2a8a209dc523ca", size = 176556, upload-time = "2026-11-29T13:13:39.253Z" },
+    { url = "https://files.pythonhosted.org/packages/5d/f5/d8d51925ac250e4f09b9b85a75061414310d41b5899d798b15bada9d200c/pyrig-19.60.0-py3-none-any.whl", hash = "sha256:6711afef242b4c99195c988d7edf8bbc16e70c98a9d06252eca4b4876495532c", size = 176571, upload-time = "2026-12-01T11:28:17.147Z" },
 ]
 
 [[package]]
@@ -1361,7 +1361,7 @@ wheels = [
 
 [[package]]
 name = "pyrig-containers"
-version = "4.20.0"
+version = "4.20.1"
 source = { editable = "." }
 dependencies = [
     { name = "pyrig" },

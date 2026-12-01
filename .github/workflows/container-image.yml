@@ -123,8 +123,8 @@
             --username="${USERNAME}" \
             --password-stdin
         "env":
-          "USERNAME": "${{ github.actor }}"
           "PASSWORD": "${{ secrets.GITHUB_TOKEN }}"
+          "USERNAME": "${{ github.actor }}"
       -
         "name": "Push Version"
         "id": "push-version"
