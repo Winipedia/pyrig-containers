@@ -230,7 +230,7 @@ class ContainerEngine(Tool):
             "'%s'",
             password,
             "|",
-            *self.login_args(*args, registry=registry, username=username),
+            *self.login_stdin_args(*args, registry=registry, username=username),
         )
 
     def manifest_push_args(self, *args: str, manifest: str, destination: str) -> Args:
@@ -292,28 +292,27 @@ class ContainerEngine(Tool):
             *args,
         )
 
-    def login_args(
+    def login_stdin_args(
         self,
         *args: str,
         registry: str,
         username: str,
     ) -> Args:
-        """Build arguments to authenticate with a password provided on stdin.
+        """Build login arguments to read the password from stdin.
 
         Args:
             *args: Additional arguments appended to the command.
-            registry: Registry host to authenticate against (e.g. `ghcr.io`).
+            registry: Registry host to authenticate against.
             username: Account name to log in as.
 
         Returns:
-            Arguments for `podman login`.
+            Arguments for `podman login --password-stdin`.
         """
-        return self.args(
-            "login",
-            registry,
-            f"--username={username}",
+        return self.login_args(
             "--password-stdin",
             *args,
+            registry=registry,
+            username=username,
         )
 
     def manifest_args(self, *args: str) -> Args:
@@ -337,6 +336,29 @@ class ContainerEngine(Tool):
             Arguments for `podman-compose`.
         """
         return Args(self.compose_provider(), *args)
+
+    def login_args(
+        self,
+        *args: str,
+        registry: str,
+        username: str,
+    ) -> Args:
+        """Build arguments to authenticate with a container registry.
+
+        Args:
+            *args: Additional arguments appended to the command.
+            registry: Registry host to authenticate against (e.g. `ghcr.io`).
+            username: Account name to log in as.
+
+        Returns:
+            Arguments for `podman login`.
+        """
+        return self.args(
+            "login",
+            registry,
+            f"--username={username}",
+            *args,
+        )
 
     def compose_provider(self) -> str:
         """Return the Compose provider for Podman."""

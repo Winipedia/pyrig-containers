@@ -165,15 +165,13 @@ class TestContainerEngine:
             registry="ghcr.io",
             username="user",
         )
-        assert str(result) == "podman login ghcr.io --username=user --password-stdin"
+        assert str(result) == "podman login ghcr.io --username=user"
         result = ContainerEngine.I.login_args(
             "--tls-verify=false",
             registry="ghcr.io",
             username="user",
         )
-        assert str(result) == (
-            "podman login ghcr.io --username=user --password-stdin --tls-verify=false"
-        )
+        assert str(result) == "podman login ghcr.io --username=user --tls-verify=false"
 
     def test_login_pipe_stdin_args(self) -> None:
         """Test the shell pipeline and forwarding of extra login arguments."""
@@ -211,6 +209,17 @@ class TestContainerEngine:
             registry="registry.example",
             username='"${USERNAME}"',
             password=f'"${{{password_var}}}"',
+        )
+
+    def test_login_stdin_args(self) -> None:
+        """Test the stdin flag and forwarding of extra login arguments."""
+        result = ContainerEngine.I.login_stdin_args(
+            "--tls-verify=false",
+            registry="ghcr.io",
+            username="user",
+        )
+        assert str(result) == (
+            "podman login ghcr.io --username=user --password-stdin --tls-verify=false"
         )
 
     def test_manifest_args(self) -> None:
