@@ -86,29 +86,30 @@ class ContainerEngine(Tool):
             detach=True,
         )
 
-    def login_pipe_var_stdin_args(
+    def login_pipe_stdin_args(
         self,
         *args: str,
         registry: str,
         username: str,
         password: str,
     ) -> Args:
-        """Build a login pipeline using a password from a shell variable.
+        """Build a shell pipeline that supplies a registry password on stdin.
 
         Args:
             *args: Additional arguments appended to the login command.
             registry: Registry host to authenticate against.
             username: Account name to log in as.
-            password: Name of the shell variable containing the password.
+            password: Password. A quoted shell variable expansion is recommended.
 
         Returns:
             Arguments for a shell pipeline that runs `podman login`.
         """
-        return self.login_pipe_stdin_args(
-            *args,
-            registry=registry,
-            username=username,
-            password=f'"${{{password}}}"',
+        return Args(
+            "printf",
+            "'%s'",
+            password,
+            "|",
+            *self.login_stdin_args(*args, registry=registry, username=username),
         )
 
     def manifest_create_args(self, *args: str, manifest: str) -> Args:
@@ -207,30 +208,27 @@ class ContainerEngine(Tool):
             **kwargs,
         )
 
-    def login_pipe_stdin_args(
+    def login_stdin_args(
         self,
         *args: str,
         registry: str,
         username: str,
-        password: str,
     ) -> Args:
-        """Build a shell pipeline that supplies a registry password on stdin.
+        """Build login arguments to read the password from stdin.
 
         Args:
-            *args: Additional arguments appended to the login command.
+            *args: Additional arguments appended to the command.
             registry: Registry host to authenticate against.
             username: Account name to log in as.
-            password: Password. A quoted shell variable expansion is recommended.
 
         Returns:
-            Arguments for a shell pipeline that runs `podman login`.
+            Arguments for `podman login --password-stdin`.
         """
-        return Args(
-            "printf",
-            "'%s'",
-            password,
-            "|",
-            *self.login_stdin_args(*args, registry=registry, username=username),
+        return self.login_args(
+            "--password-stdin",
+            *args,
+            registry=registry,
+            username=username,
         )
 
     def manifest_push_args(self, *args: str, manifest: str, destination: str) -> Args:
@@ -292,27 +290,27 @@ class ContainerEngine(Tool):
             *args,
         )
 
-    def login_stdin_args(
+    def login_args(
         self,
         *args: str,
         registry: str,
         username: str,
     ) -> Args:
-        """Build login arguments to read the password from stdin.
+        """Build arguments to authenticate with a container registry.
 
         Args:
             *args: Additional arguments appended to the command.
-            registry: Registry host to authenticate against.
+            registry: Registry host to authenticate against (e.g. `ghcr.io`).
             username: Account name to log in as.
 
         Returns:
-            Arguments for `podman login --password-stdin`.
+            Arguments for `podman login`.
         """
-        return self.login_args(
-            "--password-stdin",
+        return self.args(
+            "login",
+            registry,
+            f"--username={username}",
             *args,
-            registry=registry,
-            username=username,
         )
 
     def manifest_args(self, *args: str) -> Args:
@@ -336,29 +334,6 @@ class ContainerEngine(Tool):
             Arguments for `podman-compose`.
         """
         return Args(self.compose_provider(), *args)
-
-    def login_args(
-        self,
-        *args: str,
-        registry: str,
-        username: str,
-    ) -> Args:
-        """Build arguments to authenticate with a container registry.
-
-        Args:
-            *args: Additional arguments appended to the command.
-            registry: Registry host to authenticate against (e.g. `ghcr.io`).
-            username: Account name to log in as.
-
-        Returns:
-            Arguments for `podman login`.
-        """
-        return self.args(
-            "login",
-            registry,
-            f"--username={username}",
-            *args,
-        )
 
     def compose_provider(self) -> str:
         """Return the Compose provider for Podman."""

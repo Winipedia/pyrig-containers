@@ -126,10 +126,10 @@ class ContainerImageWorkflowConfigFile(WorkflowConfigFile):
         """
         var_username, var_pw = "USERNAME", "PASSWORD"
         return self.step(
-            run=ContainerEngine.I.login_pipe_var_stdin_args(
+            run=ContainerEngine.I.login_pipe_stdin_args(
                 registry=ContainerRegistry.I.host(),
                 username=self.insert_parameter_expansion(var_username),
-                password=var_pw,
+                password=self.insert_parameter_expansion(var_pw),
             ).multiline(),
             env={
                 var_username: self.insert_actor(),

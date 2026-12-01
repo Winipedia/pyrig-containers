@@ -2,7 +2,6 @@
 
 from pathlib import Path
 
-import pytest
 from pyrig.core.subprocesses import Args
 
 from pyrig_containers.rig.tools.containers.engine import ContainerEngine
@@ -193,22 +192,6 @@ class TestContainerEngine:
             '--username="${USERNAME}"',
             "--password-stdin",
             "--tls-verify=false",
-        )
-
-    @pytest.mark.parametrize("password_var", ["PASSWORD", "_password2"])
-    def test_login_pipe_var_stdin_args(self, password_var: str) -> None:
-        """Test the shell-variable login pipeline."""
-        result = ContainerEngine.I.login_pipe_var_stdin_args(
-            "--tls-verify=false",
-            registry="registry.example",
-            username='"${USERNAME}"',
-            password=password_var,
-        )
-        assert result == ContainerEngine.I.login_pipe_stdin_args(
-            "--tls-verify=false",
-            registry="registry.example",
-            username='"${USERNAME}"',
-            password=f'"${{{password_var}}}"',
         )
 
     def test_login_stdin_args(self) -> None:
