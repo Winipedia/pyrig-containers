@@ -148,7 +148,7 @@ class TestContainerEngine:
         """Test method."""
         assert (
             ContainerEngine.I.image_url()
-            == "https://img.shields.io/badge/podman-892CA0?logo=podman&logoColor=808080"
+            == "https://img.shields.io/badge/podman-892CA0?logo=podman"
         )
 
     def test_link_url(self) -> None:

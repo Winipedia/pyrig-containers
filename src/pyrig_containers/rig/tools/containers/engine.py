@@ -24,7 +24,7 @@ class ContainerEngine(Tool):
     @override
     def image_url(self) -> str:
         """Return the Shields.io badge URL for `podman`."""
-        return f"https://img.shields.io/badge/{self.shield_name()}-892CA0?logo={self.name()}&logoColor=808080"
+        return f"https://img.shields.io/badge/{self.shield_name()}-892CA0?logo={self.name()}"
 
     @override
     def link_url(self) -> str:
