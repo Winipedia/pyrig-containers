@@ -56,6 +56,20 @@ class TestComposeConfigFile:
         """Test method."""
         assert ComposeConfigFile.I.name() == "pyrig-containers"
 
+    def test_named_volumes(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.named_volumes() == {}
+
+        class ComposeWithVolumes(ComposeConfigFile):
+            @override
+            def named_volumes(self) -> dict[str, Any]:
+                return {**super().named_volumes(), "z-data": {}, "a-data": {}}
+
+        assert list(ComposeWithVolumes()._configs()["volumes"]) == [  # noqa: SLF001
+            "a-data",
+            "z-data",
+        ]
+
     def test_override_file(self) -> None:
         """Test method."""
         assert ComposeConfigFile.I.override_file("build") == Path("compose.build.yml")
@@ -124,7 +138,6 @@ class TestComposeConfigFile:
             "env_file": [],
             "secrets": [],
             "ports": [],
-            "volumes": [],
             "restart": "no",
             "user": "",
             "read_only": False,
@@ -200,10 +213,30 @@ class TestComposeConfigFile:
         """Test method."""
         assert ComposeConfigFile.I.service_app_settings() == {
             "environment": {},
+            "volumes": [],
             "depends_on": {},
             "healthcheck": {},
             "cap_add": [],
         }
+
+    def test_service_app_volumes(self) -> None:
+        """Test app volume overrides reach services sorted by target."""
+        assert ComposeConfigFile.I.service_app_volumes() == []
+
+        class ComposeWithVolumes(ComposeConfigFile):
+            @override
+            def service_app_volumes(self) -> list[dict[str, Any]]:
+                return [
+                    *super().service_app_volumes(),
+                    self.volume(Path("z-data"), Path("z")),
+                    self.volume(Path("a-data"), Path("a")),
+                ]
+
+        compose = ComposeWithVolumes()
+        assert compose.service_app()["volumes"] == [
+            compose.volume(Path("a-data"), Path("a")),
+            compose.volume(Path("z-data"), Path("z")),
+        ]
 
     def test_service_as_dict(self) -> None:
         """Test method."""
@@ -263,6 +296,37 @@ class TestComposeConfigFile:
     def test_stem(self) -> None:
         """Test method."""
         assert ComposeConfigFile.I.stem() == "compose"
+
+    def test_volume(self) -> None:
+        """Test method."""
+        compose = ComposeConfigFile.I
+        assert compose.volume(Path("caddy"), Path("etc/caddy"), type_="bind") == {
+            "type": "bind",
+            "source": "./caddy",
+            "target": "/etc/caddy",
+        }
+        assert compose.volume(
+            Path("caddy"),
+            Path("etc/caddy"),
+            type_="bind",
+            read_only=True,
+        ) == {
+            "type": "bind",
+            "source": "./caddy",
+            "target": "/etc/caddy",
+            "read_only": True,
+        }
+        assert compose.volume(Path("data"), Path("data")) == {
+            "type": "volume",
+            "source": "data",
+            "target": "/data",
+        }
+        assert compose.volume(Path("data"), Path("data"), read_only=True) == {
+            "type": "volume",
+            "source": "data",
+            "target": "/data",
+            "read_only": True,
+        }
 
 
 class TestComposeOverrideConfigFile:

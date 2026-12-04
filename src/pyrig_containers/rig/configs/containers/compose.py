@@ -2,8 +2,9 @@
 
 from abc import abstractmethod
 from collections.abc import Callable
+from operator import itemgetter
 from pathlib import Path
-from typing import Any, override
+from typing import Any, Literal, override
 
 from pyrig.core.iterate import sorted_dict
 from pyrig.core.strings import normalize_func_name
@@ -78,11 +79,14 @@ class ComposeConfigFile(YMLDictConfigFile):
 
     @override
     def _configs(self) -> dict[str, Any]:
-        """Return the project name and all configured services."""
-        return {
+        """Return the project name, services, and any named volumes."""
+        configs = {
             "name": self.name(),
             "services": self.services_configs(),
         }
+        if volumes := self.named_volumes():
+            configs["volumes"] = sorted_dict(volumes)
+        return configs
 
     def override_file(self, mode: str) -> Path:
         """Return the Compose override path for a mode.
@@ -100,9 +104,44 @@ class ComposeConfigFile(YMLDictConfigFile):
         """Return the app service name."""
         return self.service_name(self.service_app)
 
+    def volume(
+        self,
+        host_path: Path,
+        container_path: Path,
+        *,
+        type_: Literal["volume", "bind"] = "volume",
+        read_only: bool = False,
+    ) -> dict[str, Any]:
+        """Return a Compose long-syntax volume mount.
+
+        Args:
+            host_path: Relative host path or named volume identifier.
+            container_path: Mount destination relative to the container root.
+            type_: Mount type, either `volume` or `bind`; defaults to `volume`.
+            read_only: Whether to mount the volume read-only; defaults to `False`.
+
+        Returns:
+            A Compose volume mount configuration.
+        """
+        source = host_path.as_posix()
+        if type_ == "bind":
+            source = f"./{source}"
+        volume: dict[str, Any] = {
+            "type": type_,
+            "source": source,
+            "target": f"/{container_path.as_posix()}",
+        }
+        if read_only:
+            volume["read_only"] = True
+        return volume
+
     def name(self) -> str:
         """Return the Compose project name derived from the package manager."""
         return PackageManager.I.project_name().lower()
+
+    def named_volumes(self) -> dict[str, Any]:
+        """Return named volume declarations; override to add persistent storage."""
+        return {}
 
     def services_configs(self) -> dict[str, dict[str, Any]]:
         """Assemble service configurations keyed by their derived names."""
@@ -163,7 +202,7 @@ class ComposeConfigFile(YMLDictConfigFile):
         secrets: list[Any] | None = None,
         ports: list[Any] | None = None,
         networks: dict[str, Any] | None = None,
-        volumes: list[Any] | None = None,
+        volumes: list[dict[str, Any]] | None = None,
         depends_on: dict[str, Any] | None = None,
         restart: str | None = None,
         healthcheck: dict[str, Any] | None = None,
@@ -187,7 +226,7 @@ class ComposeConfigFile(YMLDictConfigFile):
             secrets: Secrets granted to the service.
             ports: Published ports.
             networks: Network names mapped to their service-specific options.
-            volumes: Mounted volumes.
+            volumes: Long-syntax mounts, sorted by target; omitted when empty.
             depends_on: Dependency service names mapped to their conditions.
             restart: Container restart policy.
             healthcheck: Container health check options.
@@ -222,7 +261,8 @@ class ComposeConfigFile(YMLDictConfigFile):
             settings["ports"] = ports
         if networks := networks or {}:
             settings["networks"] = sorted_dict(networks)
-        if volumes is not None:
+        if volumes := volumes or []:
+            volumes.sort(key=itemgetter("target"))
             settings["volumes"] = volumes
         if depends_on := depends_on or {}:
             settings["depends_on"] = sorted_dict(depends_on)
@@ -248,6 +288,7 @@ class ComposeConfigFile(YMLDictConfigFile):
         """Return the app service settings."""
         return {
             "environment": self.service_app_environment(),
+            "volumes": self.service_app_volumes(),
             "depends_on": self.service_app_depends_on(),
             "healthcheck": self.service_app_healthcheck(),
             "cap_add": self.service_app_cap_add(),
@@ -268,6 +309,10 @@ class ComposeConfigFile(YMLDictConfigFile):
     def service_app_healthcheck(self) -> dict[str, Any]:
         """Return the app service health check; override to configure one."""
         return {}
+
+    def service_app_volumes(self) -> list[dict[str, Any]]:
+        """Return the app volume mounts; override to add long-syntax mounts."""
+        return []
 
 
 class ComposePullConfigFile(ComposeAppOverrideConfigFile):
