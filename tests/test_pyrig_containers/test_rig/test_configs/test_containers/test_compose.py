@@ -79,6 +79,57 @@ class TestComposeConfigFile:
         """Test method."""
         assert ComposeConfigFile.I.parent_path() == Path()
 
+    def test_port(self) -> None:
+        """Test long-syntax port mappings and optional settings."""
+        compose = ComposeConfigFile.I
+        assert compose.port(target=80) == {"target": 80}
+        assert compose.port(target=80, published="8080") == {
+            "target": 80,
+            "published": "8080",
+        }
+        port = compose.port(
+            target=53,
+            published=5353,
+            host_ip="127.0.0.1",
+            protocol="udp",
+            app_protocol="dns",
+            mode="host",
+            name="dns",
+        )
+        assert port == {
+            "name": "dns",
+            "target": 53,
+            "host_ip": "127.0.0.1",
+            "published": 5353,
+            "protocol": "udp",
+            "app_protocol": "dns",
+            "mode": "host",
+        }
+        assert list(port) == [
+            "name",
+            "target",
+            "host_ip",
+            "published",
+            "protocol",
+            "app_protocol",
+            "mode",
+        ]
+        assert list(compose.port(80, "8080", name="web", protocol="tcp")) == [
+            "name",
+            "target",
+            "published",
+            "protocol",
+        ]
+        assert compose.port(
+            target="8000-8005",
+            published="9000-9005",
+            protocol="tcp",
+        ) == {
+            "target": "8000-8005",
+            "published": "9000-9005",
+            "protocol": "tcp",
+        }
+
     def test_service(self) -> None:
         """Test method."""
         compose = ComposeConfigFile.I
@@ -137,7 +188,6 @@ class TestComposeConfigFile:
             "command": [],
             "env_file": [],
             "secrets": [],
-            "ports": [],
             "restart": "no",
             "user": "",
             "read_only": False,
@@ -209,6 +259,42 @@ class TestComposeConfigFile:
         """Test method."""
         assert ComposeConfigFile.I.service_app_name() == "app"
 
+    def test_service_app_ports(self) -> None:
+        """Test app port overrides reach services sorted by target."""
+        assert ComposeConfigFile.I.service_app_ports() == []
+
+        class ComposeWithPorts(ComposeConfigFile):
+            @override
+            def service_app_ports(self) -> list[dict[str, Any]]:
+                return [
+                    *super().service_app_ports(),
+                    self.port(target=443, published="8443"),
+                    self.port(target=80, published="8080"),
+                ]
+
+        compose = ComposeWithPorts()
+        assert compose.service_app()["ports"] == [
+            {"target": 443, "published": "8443"},
+            {"target": 80, "published": "8080"},
+        ]
+        assert compose._configs()["services"]["app"]["ports"] == [  # noqa: SLF001
+            {"target": 443, "published": "8443"},
+            {"target": 80, "published": "8080"},
+        ]
+        assert compose.service(
+            ports=[
+                compose.port(target=80),
+                compose.port(target="80-81"),
+                compose.port(target="100-101"),
+                compose.port(target=443),
+            ],
+        )["ports"] == [
+            {"target": "100-101"},
+            {"target": 443},
+            {"target": 80},
+            {"target": "80-81"},
+        ]
+
     def test_service_app_settings(self) -> None:
         """Test method."""
         assert ComposeConfigFile.I.service_app_settings() == {
@@ -217,6 +303,7 @@ class TestComposeConfigFile:
             "depends_on": {},
             "healthcheck": {},
             "cap_add": [],
+            "ports": [],
         }
 
     def test_service_app_volumes(self) -> None:

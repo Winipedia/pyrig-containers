@@ -100,6 +100,47 @@ class ComposeConfigFile(YMLDictConfigFile):
         path = self.path()
         return path.with_suffix(f".{mode}{path.suffix}")
 
+    def port(  # noqa: PLR0913
+        self,
+        target: int | str,
+        published: int | str | None = None,
+        *,
+        host_ip: str | None = None,
+        protocol: str | None = None,
+        app_protocol: str | None = None,
+        mode: str | None = None,
+        name: str | None = None,
+    ) -> dict[str, Any]:
+        """Return a Compose long-syntax port mapping.
+
+        Args:
+            target: Port or port range inside the container.
+            published: Host port or port range; omitted for automatic allocation.
+            host_ip: Host address to bind.
+            protocol: Transport protocol, such as `tcp` or `udp`.
+            app_protocol: Application protocol, such as `http`.
+            mode: Port publication mode, such as `host` or `ingress`.
+            name: Human-readable name for the port mapping.
+
+        Returns:
+            A Compose port mapping configuration.
+        """
+        port: dict[str, Any] = {}
+        if name is not None:
+            port["name"] = name
+        port["target"] = target
+        if host_ip is not None:
+            port["host_ip"] = host_ip
+        if published is not None:
+            port["published"] = published
+        if protocol is not None:
+            port["protocol"] = protocol
+        if app_protocol is not None:
+            port["app_protocol"] = app_protocol
+        if mode is not None:
+            port["mode"] = mode
+        return port
+
     def service_app_name(self) -> str:
         """Return the app service name."""
         return self.service_name(self.service_app)
@@ -200,7 +241,7 @@ class ComposeConfigFile(YMLDictConfigFile):
         env_file: list[Any] | None = None,
         environment: dict[str, Any] | None = None,
         secrets: list[Any] | None = None,
-        ports: list[Any] | None = None,
+        ports: list[dict[str, Any]] | None = None,
         networks: dict[str, Any] | None = None,
         volumes: list[dict[str, Any]] | None = None,
         depends_on: dict[str, Any] | None = None,
@@ -224,7 +265,8 @@ class ComposeConfigFile(YMLDictConfigFile):
             env_file: Environment files.
             environment: Container environment variables.
             secrets: Secrets granted to the service.
-            ports: Published ports.
+            ports: Long-syntax port mappings, sorted by target as a string;
+                omitted when empty.
             networks: Network names mapped to their service-specific options.
             volumes: Long-syntax mounts, sorted by target; omitted when empty.
             depends_on: Dependency service names mapped to their conditions.
@@ -257,7 +299,8 @@ class ComposeConfigFile(YMLDictConfigFile):
             settings["environment"] = sorted_dict(environment)
         if secrets is not None:
             settings["secrets"] = secrets
-        if ports is not None:
+        if ports := ports or []:
+            ports.sort(key=lambda port: str(port["target"]))
             settings["ports"] = ports
         if networks := networks or {}:
             settings["networks"] = sorted_dict(networks)
@@ -292,6 +335,7 @@ class ComposeConfigFile(YMLDictConfigFile):
             "depends_on": self.service_app_depends_on(),
             "healthcheck": self.service_app_healthcheck(),
             "cap_add": self.service_app_cap_add(),
+            "ports": self.service_app_ports(),
         }
 
     def service_app_cap_add(self) -> list[str]:
@@ -309,6 +353,10 @@ class ComposeConfigFile(YMLDictConfigFile):
     def service_app_healthcheck(self) -> dict[str, Any]:
         """Return the app service health check; override to configure one."""
         return {}
+
+    def service_app_ports(self) -> list[dict[str, Any]]:
+        """Return the app service ports; override to add long-syntax port mappings."""
+        return []
 
     def service_app_volumes(self) -> list[dict[str, Any]]:
         """Return the app volume mounts; override to add long-syntax mounts."""
