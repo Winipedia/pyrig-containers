@@ -147,7 +147,7 @@ class ComposeConfigFile(YMLDictConfigFile):
         """Assemble service configurations keyed by their derived names."""
         return {
             name: settings
-            for service in self.services()
+            for service in sorted(self.services(), key=self.service_name)
             for name, settings in self.service_as_dict(service).items()
         }
 
