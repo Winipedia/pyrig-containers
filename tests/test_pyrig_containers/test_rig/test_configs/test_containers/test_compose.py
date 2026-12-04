@@ -99,11 +99,11 @@ class TestComposeConfigFile:
             cap_add=["NET_BIND_SERVICE"],
             pull_policy="missing",
             read_only=False,
-            labels=[],
+            labels={},
             restart="no",
             healthcheck={},
             networks={},
-            depends_on=[],
+            depends_on={},
             secrets=[],
             volumes=[],
             ports=[],
@@ -111,7 +111,7 @@ class TestComposeConfigFile:
             environment={},
             user="",
             entrypoint=[],
-            command="",
+            command=[],
             image="example",
             build={},
         )
@@ -120,17 +120,12 @@ class TestComposeConfigFile:
             "pull_policy": "missing",
             "build": {},
             "entrypoint": [],
-            "command": "",
+            "command": [],
             "env_file": [],
-            "environment": {},
             "secrets": [],
             "ports": [],
-            "networks": {},
             "volumes": [],
-            "depends_on": [],
             "restart": "no",
-            "healthcheck": {},
-            "labels": [],
             "user": "",
             "read_only": False,
             "cap_drop": [],
@@ -139,7 +134,29 @@ class TestComposeConfigFile:
         }
         assert settings == expected
         assert list(settings) == list(expected)
-        assert compose.service(cap_add=[])["cap_add"] == []
+        assert "cap_add" not in compose.service(cap_add=[])
+        assert compose.service(
+            cap_drop=["SYS_ADMIN", "CHOWN"],
+            cap_add=["SYS_ADMIN", "CHOWN"],
+        )["cap_drop"] == ["CHOWN", "SYS_ADMIN"]
+        assert compose.service(
+            cap_add=["SYS_ADMIN", "CHOWN"],
+        )["cap_add"] == ["CHOWN", "SYS_ADMIN"]
+        assert compose.service(
+            environment={"Z": "last", "A": "first"},
+            networks={"backend": {}},
+            depends_on={"database": {"condition": "service_healthy"}},
+            healthcheck={"test": ["CMD", "true"]},
+            labels={"com.example": "demo"},
+        ) == {
+            "environment": {"A": "first", "Z": "last"},
+            "networks": {"backend": {}},
+            "depends_on": {"database": {"condition": "service_healthy"}},
+            "healthcheck": {"test": ["CMD", "true"]},
+            "labels": {"com.example": "demo"},
+            "cap_drop": ["ALL"],
+            "security_opt": ["no-new-privileges:true"],
+        }
 
     def test_service_app(self) -> None:
         """Test method."""
@@ -148,13 +165,45 @@ class TestComposeConfigFile:
             "security_opt": ["no-new-privileges:true"],
         }
 
+    def test_service_app_cap_add(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_app_cap_add() == []
+
+        class ComposeWithCapabilities(ComposeConfigFile):
+            @override
+            def service_app_cap_add(self) -> list[str]:
+                return ["SYS_ADMIN", "CHOWN"]
+
+        assert ComposeWithCapabilities().service_app() == {
+            "cap_drop": ["ALL"],
+            "cap_add": ["CHOWN", "SYS_ADMIN"],
+            "security_opt": ["no-new-privileges:true"],
+        }
+
+    def test_service_app_depends_on(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_app_depends_on() == {}
+
+    def test_service_app_environment(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_app_environment() == {}
+
+    def test_service_app_healthcheck(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_app_healthcheck() == {}
+
     def test_service_app_name(self) -> None:
         """Test method."""
         assert ComposeConfigFile.I.service_app_name() == "app"
 
     def test_service_app_settings(self) -> None:
         """Test method."""
-        assert ComposeConfigFile.I.service_app_settings() == {}
+        assert ComposeConfigFile.I.service_app_settings() == {
+            "environment": {},
+            "depends_on": {},
+            "healthcheck": {},
+            "cap_add": [],
+        }
 
     def test_service_as_dict(self) -> None:
         """Test method."""

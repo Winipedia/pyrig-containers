@@ -5,6 +5,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, override
 
+from pyrig.core.iterate import sorted_dict
 from pyrig.core.strings import normalize_func_name
 from pyrig.rig.configs.base.yaml import YMLDictConfigFile
 from pyrig.rig.tools.packages.manager import PackageManager
@@ -154,19 +155,19 @@ class ComposeConfigFile(YMLDictConfigFile):
         *,
         image: str | None = None,
         pull_policy: str | None = None,
-        build: str | dict[str, Any] | None = None,
-        entrypoint: str | list[str] | None = None,
-        command: str | list[str] | None = None,
-        env_file: str | list[Any] | None = None,
-        environment: dict[str, Any] | list[str] | None = None,
+        build: dict[str, Any] | None = None,
+        entrypoint: list[str] | None = None,
+        command: list[str] | None = None,
+        env_file: list[Any] | None = None,
+        environment: dict[str, Any] | None = None,
         secrets: list[Any] | None = None,
         ports: list[Any] | None = None,
-        networks: list[str] | dict[str, Any] | None = None,
+        networks: dict[str, Any] | None = None,
         volumes: list[Any] | None = None,
-        depends_on: list[str] | dict[str, Any] | None = None,
+        depends_on: dict[str, Any] | None = None,
         restart: str | None = None,
         healthcheck: dict[str, Any] | None = None,
-        labels: dict[str, Any] | list[str] | None = None,
+        labels: dict[str, Any] | None = None,
         user: str | None = None,
         read_only: bool | None = None,
         cap_drop: list[str] | None = None,
@@ -178,23 +179,23 @@ class ComposeConfigFile(YMLDictConfigFile):
         Args:
             image: Image name.
             pull_policy: Image pull policy.
-            build: Build context or build configuration.
-            entrypoint: Entrypoint overriding the image default.
-            command: Command overriding the image default.
-            env_file: Environment file or list of environment files.
+            build: Build configuration.
+            entrypoint: Entrypoint arguments overriding the image default.
+            command: Command arguments overriding the image default.
+            env_file: Environment files.
             environment: Container environment variables.
             secrets: Secrets granted to the service.
             ports: Published ports.
-            networks: Networks attached to the service.
+            networks: Network names mapped to their service-specific options.
             volumes: Mounted volumes.
-            depends_on: Service dependencies.
+            depends_on: Dependency service names mapped to their conditions.
             restart: Container restart policy.
-            healthcheck: Container health check.
+            healthcheck: Container health check options.
             labels: Container labels.
             user: User running the container.
             read_only: Whether the container filesystem is read-only.
             cap_drop: Linux capabilities to drop; defaults to `["ALL"]`.
-            cap_add: Linux capabilities to add; omitted when `None`.
+            cap_add: Linux capabilities to add; omitted when empty or `None`.
             security_opt: Security options; defaults to `["no-new-privileges:true"]`.
 
         Returns:
@@ -206,45 +207,66 @@ class ComposeConfigFile(YMLDictConfigFile):
         if pull_policy is not None:
             settings["pull_policy"] = pull_policy
         if build is not None:
-            settings["build"] = build
+            settings["build"] = sorted_dict(build)
         if entrypoint is not None:
             settings["entrypoint"] = entrypoint
         if command is not None:
             settings["command"] = command
         if env_file is not None:
             settings["env_file"] = env_file
-        if environment is not None:
-            settings["environment"] = environment
+        if environment := environment or {}:
+            settings["environment"] = sorted_dict(environment)
         if secrets is not None:
             settings["secrets"] = secrets
         if ports is not None:
             settings["ports"] = ports
-        if networks is not None:
-            settings["networks"] = networks
+        if networks := networks or {}:
+            settings["networks"] = sorted_dict(networks)
         if volumes is not None:
             settings["volumes"] = volumes
-        if depends_on is not None:
-            settings["depends_on"] = depends_on
+        if depends_on := depends_on or {}:
+            settings["depends_on"] = sorted_dict(depends_on)
         if restart is not None:
             settings["restart"] = restart
-        if healthcheck is not None:
-            settings["healthcheck"] = healthcheck
-        if labels is not None:
-            settings["labels"] = labels
+        if healthcheck := healthcheck or {}:
+            settings["healthcheck"] = sorted_dict(healthcheck)
+        if labels := labels or {}:
+            settings["labels"] = sorted_dict(labels)
         if user is not None:
             settings["user"] = user
         if read_only is not None:
             settings["read_only"] = read_only
-        settings["cap_drop"] = ["ALL"] if cap_drop is None else cap_drop
-        if cap_add is not None:
-            settings["cap_add"] = cap_add
+        settings["cap_drop"] = ["ALL"] if cap_drop is None else sorted(cap_drop)
+        if cap_add := cap_add or []:
+            settings["cap_add"] = sorted(cap_add)
         settings["security_opt"] = (
             ["no-new-privileges:true"] if security_opt is None else security_opt
         )
         return settings
 
     def service_app_settings(self) -> dict[str, Any]:
-        """Return the default settings for the app service."""
+        """Return the app service settings."""
+        return {
+            "environment": self.service_app_environment(),
+            "depends_on": self.service_app_depends_on(),
+            "healthcheck": self.service_app_healthcheck(),
+            "cap_add": self.service_app_cap_add(),
+        }
+
+    def service_app_cap_add(self) -> list[str]:
+        """Return capabilities to add to the app service."""
+        return []
+
+    def service_app_depends_on(self) -> dict[str, Any]:
+        """Return the app service dependencies; override to add dependencies."""
+        return {}
+
+    def service_app_environment(self) -> dict[str, Any]:
+        """Return the app service environment; override to add variables."""
+        return {}
+
+    def service_app_healthcheck(self) -> dict[str, Any]:
+        """Return the app service health check; override to configure one."""
         return {}
 
 
