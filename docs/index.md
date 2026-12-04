@@ -91,7 +91,8 @@ source package.
 It installs only non-development dependencies with `uv`, then creates a
 non-root `appuser` (UID 1000), assigns it ownership of the workdir, and
 switches to that user. The entrypoint runs `uv run <project-name>`;
-`UV_NO_SYNC=1` prevents dependency synchronization at runtime.
+`UV_NO_SYNC=1` prevents dependency synchronization at runtime. The default
+`CMD` is `--help`, which runs when no arguments are passed to the container.
 The image also sets `UV_NO_GROUP=dev` to omit development dependencies,
 `UV_LOCKED=1` to require the lock file to match the project metadata, and
 `UV_NO_EDITABLE=1` to install the project as a regular package rather than

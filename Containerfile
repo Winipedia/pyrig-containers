@@ -15,3 +15,4 @@ RUN useradd --create-home --uid=1000 appuser \
 USER 1000
 
 ENTRYPOINT ["uv", "run", "pyrig-containers"]
+CMD ["--help"]

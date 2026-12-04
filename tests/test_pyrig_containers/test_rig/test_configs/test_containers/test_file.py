@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from pyrig.core.subprocesses import Args
 
 from pyrig_containers.rig.configs.containers.file import (
     ContainerfileConfigFile,
@@ -28,6 +29,14 @@ class TestContainerfileConfigFile:
             "chown appuser:appuser ."
         )
 
+    def test_command(self) -> None:
+        """Test method."""
+        assert ContainerfileConfigFile.I.command() == 'CMD ["--help"]'
+
+    def test_command_args(self) -> None:
+        """Test method."""
+        assert ContainerfileConfigFile.I.command_args() == ("--help",)
+
     def test_content(self) -> None:
         """Test method."""
         assert (
@@ -49,6 +58,7 @@ RUN useradd --create-home --uid=1000 appuser \
 USER 1000
 
 ENTRYPOINT ["uv", "run", "pyrig-containers"]
+CMD ["--help"]
 """
         )
 
@@ -104,6 +114,15 @@ ENTRYPOINT ["uv", "run", "pyrig-containers"]
             },
         )
 
+    def test_exec_form(self) -> None:
+        """Test method."""
+        assert (
+            ContainerfileConfigFile.I.exec_form(
+                Args("some", "args", "here"),
+            )
+            == '["some", "args", "here"]'
+        )
+
     def test_extension(self) -> None:
         """Test method."""
         assert ContainerfileConfigFile.I.extension() == ""
@@ -134,9 +153,12 @@ ENTRYPOINT ["uv", "run", "pyrig-containers"]
         """Test method."""
         assert ContainerfileConfigFile.I.parent_path() == Path()
 
-    def test_project_command(self) -> None:
+    def test_project_entrypoint_args(self) -> None:
         """Test method."""
-        assert str(ContainerfileConfigFile.I.project_command()) == "pyrig-containers"
+        assert (
+            str(ContainerfileConfigFile.I.project_entrypoint_args())
+            == "pyrig-containers"
+        )
 
     def test_python_environment(self) -> None:
         """Test method."""

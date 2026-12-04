@@ -38,6 +38,7 @@ class ContainerfileConfigFile(StringConfigFile):
 {self.user()}
 
 {self.entrypoint()}
+{self.command()}
 """
 
     @override
@@ -59,6 +60,10 @@ class ContainerfileConfigFile(StringConfigFile):
     def stem(self) -> str:
         """Return `"Containerfile"`."""
         return "Containerfile"
+
+    def command(self) -> str:
+        """Return the JSON-form CMD instruction."""
+        return f"CMD {self.exec_form(self.command_args())}"
 
     def copy_required_binaries(self) -> str:
         """Return COPY instructions for the required binaries."""
@@ -92,7 +97,7 @@ class ContainerfileConfigFile(StringConfigFile):
 
     def entrypoint(self) -> str:
         """Return the JSON-form ENTRYPOINT instruction."""
-        return f"ENTRYPOINT {json.dumps(list(self.entrypoint_args()))}"
+        return f"ENTRYPOINT {self.exec_form(self.entrypoint_args())}"
 
     def env(self) -> str:
         """Return ENV instructions for the configured environment groups."""
@@ -140,13 +145,21 @@ class ContainerfileConfigFile(StringConfigFile):
         username = self.username()
         return Args("chown", f"{username}:{username}", Path().as_posix())
 
+    def command_args(self) -> Args:
+        """Return the default command arguments for the container."""
+        return Args("--help")
+
     def entrypoint_args(self) -> Args:
         """Return arguments to run the project command with uv."""
-        return PackageManager.I.run_args(*self.project_command())
+        return PackageManager.I.run_args(*self.project_entrypoint_args())
 
     def environments(self) -> tuple[dict[str, str], ...]:
         """Return the environment groups to include in the container."""
         return (self.python_environment(), self.package_manager_environment())
+
+    def exec_form(self, args: Args) -> str:
+        """Return the arguments as a JSON array for exec-form instructions."""
+        return json.dumps(list(args))
 
     def install_dependencies_args(self) -> Args:
         """Return arguments to install the project's dependencies."""
@@ -177,7 +190,7 @@ class ContainerfileConfigFile(StringConfigFile):
         """Return the environment settings for the package manager."""
         return PackageManager.I.production_environment()
 
-    def project_command(self) -> Args:
+    def project_entrypoint_args(self) -> Args:
         """Return the project command invoked by the container entrypoint."""
         return Args(PackageManager.I.project_name())
 
