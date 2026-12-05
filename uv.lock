@@ -1362,7 +1362,7 @@ wheels = [
 
 [[package]]
 name = "pyrig-containers"
-version = "4.28.2"
+version = "4.29.1"
 source = { editable = "." }
 dependencies = [
     { name = "pyrig" },

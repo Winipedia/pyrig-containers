@@ -1,7 +1,7 @@
 """Compose configuration management."""
 
 from abc import abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from operator import itemgetter
 from pathlib import Path
 from typing import Any, override
@@ -65,7 +65,7 @@ class ComposeBuildConfigFile(ComposeAppOverrideConfigFile):
 
 
 class ComposeConfigFile(YMLDictConfigFile):
-    """The project's generated Compose configuration with runtime hardening."""
+    """The project's generated Compose configuration."""
 
     @override
     def parent_path(self) -> Path:
@@ -112,6 +112,48 @@ class ComposeConfigFile(YMLDictConfigFile):
                 **options,
             },
         }
+
+    def healthcheck(  # noqa: PLR0913
+        self,
+        *,
+        test: Iterable[str] | None = None,
+        interval: str | None = None,
+        timeout: str | None = None,
+        retries: int | None = None,
+        start_period: str | None = None,
+        start_interval: str | None = None,
+        disable: bool | None = None,
+    ) -> dict[str, Any]:
+        """Return Compose health check settings.
+
+        Args:
+            test: Iterable of command arguments, such as `["CMD", "true"]`.
+            interval: Duration between checks, such as `30s`.
+            timeout: Duration before a check times out.
+            retries: Number of consecutive failures before becoming unhealthy.
+            start_period: Initialization period for the container.
+            start_interval: Duration between checks during initialization.
+            disable: Whether to disable the image's health check.
+
+        Returns:
+            Health check settings with options omitted when `None`.
+        """
+        settings: dict[str, Any] = {}
+        if test is not None:
+            settings["test"] = list(test)
+        if interval is not None:
+            settings["interval"] = interval
+        if timeout is not None:
+            settings["timeout"] = timeout
+        if retries is not None:
+            settings["retries"] = retries
+        if start_period is not None:
+            settings["start_period"] = start_period
+        if start_interval is not None:
+            settings["start_interval"] = start_interval
+        if disable is not None:
+            settings["disable"] = disable
+        return settings
 
     def override_file(self, mode: str) -> Path:
         """Return the Compose override path for a mode.
@@ -337,7 +379,7 @@ class ComposeConfigFile(YMLDictConfigFile):
         if restart is not None:
             settings["restart"] = restart
         if healthcheck := healthcheck or {}:
-            settings["healthcheck"] = sorted_dict(healthcheck)
+            settings["healthcheck"] = healthcheck
         if labels := labels or {}:
             settings["labels"] = sorted_dict(labels)
         if user is not None:

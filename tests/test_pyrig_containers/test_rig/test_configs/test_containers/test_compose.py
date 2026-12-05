@@ -1,8 +1,11 @@
 """Test module."""
 
 from collections.abc import Callable
+from io import StringIO
 from pathlib import Path
 from typing import Any, override
+
+from pyrig.core.subprocesses import Args
 
 from pyrig_containers.rig.configs.containers.compose import (
     ComposeBuildConfigFile,
@@ -52,6 +55,85 @@ class TestComposeConfigFile:
             },
         }
 
+    def test_configuration_key_order(self) -> None:
+        """Test the generated mapping and YAML retain the intended key order."""
+        compose = ComposeConfigFile.I
+        healthcheck = compose.healthcheck(
+            test=Args("CMD", "true"),
+            interval="30s",
+            timeout="5s",
+            retries=3,
+            start_period="1m",
+            start_interval="5s",
+            disable=False,
+        )
+        settings = compose.service(
+            image="example",
+            pull_policy="always",
+            build={"context": "."},
+            entrypoint=["run"],
+            command=["serve"],
+            env_file=[".env"],
+            environment={"A": "value"},
+            secrets=["secret"],
+            ports=[compose.port(80, 8080)],
+            networks={"default": {}},
+            volumes=[compose.volume(Path("data"), Path("data"))],
+            depends_on=compose.depends_on(service=compose.service_app),
+            restart="always",
+            healthcheck=healthcheck,
+            labels={"example": "value"},
+            user="1000",
+            read_only=True,
+            cap_drop=["ALL"],
+            cap_add=["CHOWN"],
+            security_opt=["no-new-privileges:true"],
+        )
+        assert list(settings) == [
+            "image",
+            "pull_policy",
+            "build",
+            "entrypoint",
+            "command",
+            "env_file",
+            "environment",
+            "secrets",
+            "ports",
+            "networks",
+            "volumes",
+            "depends_on",
+            "restart",
+            "healthcheck",
+            "labels",
+            "user",
+            "read_only",
+            "cap_drop",
+            "cap_add",
+            "security_opt",
+        ]
+        expected_healthcheck_keys = [
+            "test",
+            "interval",
+            "timeout",
+            "retries",
+            "start_period",
+            "start_interval",
+            "disable",
+        ]
+        assert list(healthcheck) == expected_healthcheck_keys
+        assert list(settings["healthcheck"]) == expected_healthcheck_keys
+        custom = {
+            "z_extension": "last",
+            "test": ["CMD", "true"],
+            "a_extension": "first",
+        }
+        assert list(compose.service(healthcheck=custom)["healthcheck"]) == list(custom)
+        output = StringIO()
+        compose.dumper().dump({"services": {"app": settings}}, output)
+        yaml = output.getvalue()
+        positions = [yaml.index(f'"{key}":') for key in expected_healthcheck_keys]
+        assert positions == sorted(positions)
+
     def test_depends_on(self) -> None:
         """Test method."""
         compose = ComposeConfigFile.I
@@ -85,6 +167,44 @@ class TestComposeConfigFile:
             condition="custom_condition",
         ) == {
             "database-server": {"condition": "custom_condition"},
+        }
+
+    def test_healthcheck(self) -> None:
+        """Test optional health check settings and list-form commands."""
+        compose = ComposeConfigFile.I
+        assert compose.healthcheck() == {}
+        assert compose.healthcheck(
+            test=Args("CMD-SHELL", "curl -f http://localhost"),
+        ) == {
+            "test": ["CMD-SHELL", "curl -f http://localhost"],
+        }
+        assert compose.healthcheck(test=["CMD", "true"]) == {
+            "test": ["CMD", "true"],
+        }
+        assert compose.healthcheck(test=iter(("CMD", "true"))) == {
+            "test": ["CMD", "true"],
+        }
+        assert compose.healthcheck(
+            test=Args("CMD", "true"),
+            interval="30s",
+            timeout="5s",
+            retries=3,
+            start_period="1m",
+            start_interval="5s",
+            disable=False,
+        ) == {
+            "test": ["CMD", "true"],
+            "interval": "30s",
+            "timeout": "5s",
+            "retries": 3,
+            "start_period": "1m",
+            "start_interval": "5s",
+            "disable": False,
+        }
+        assert compose.healthcheck(test=Args(), retries=0, disable=True) == {
+            "test": [],
+            "retries": 0,
+            "disable": True,
         }
 
     def test_name(self) -> None:
@@ -307,8 +427,19 @@ class TestComposeConfigFile:
         assert ComposeConfigFile.I.service_app_environment() == {}
 
     def test_service_app_healthcheck(self) -> None:
-        """Test method."""
+        """Test app health check overrides reach the generated configuration."""
         assert ComposeConfigFile.I.service_app_healthcheck() == {}
+
+        class ComposeWithHealthcheck(ComposeConfigFile):
+            @override
+            def service_app_healthcheck(self) -> dict[str, Any]:
+                return self.healthcheck(test=Args("CMD", "true"), interval="30s")
+
+        compose = ComposeWithHealthcheck()
+        assert compose._configs()["services"]["app"]["healthcheck"] == {  # noqa: SLF001
+            "test": ["CMD", "true"],
+            "interval": "30s",
+        }
 
     def test_service_app_name(self) -> None:
         """Test method."""
