@@ -113,7 +113,7 @@ class ComposeConfigFile(YMLDictConfigFile):
             },
         }
 
-    def healthcheck(  # noqa: PLR0913
+    def health_check(  # noqa: PLR0913
         self,
         *,
         test: Iterable[str] | None = None,
@@ -313,7 +313,7 @@ class ComposeConfigFile(YMLDictConfigFile):
         volumes: list[dict[str, Any]] | None = None,
         depends_on: dict[str, Any] | None = None,
         restart: str | None = None,
-        healthcheck: dict[str, Any] | None = None,
+        health_check: dict[str, Any] | None = None,
         labels: dict[str, Any] | None = None,
         user: str | None = None,
         read_only: bool | None = None,
@@ -338,7 +338,7 @@ class ComposeConfigFile(YMLDictConfigFile):
             volumes: Long-syntax mounts, sorted by target; omitted when empty.
             depends_on: Dependency service names mapped to their conditions.
             restart: Container restart policy.
-            healthcheck: Container health check options.
+            health_check: Container health check options.
             labels: Container labels.
             user: User running the container.
             read_only: Whether the container filesystem is read-only.
@@ -378,8 +378,8 @@ class ComposeConfigFile(YMLDictConfigFile):
             settings["depends_on"] = sorted_dict(depends_on)
         if restart is not None:
             settings["restart"] = restart
-        if healthcheck := healthcheck or {}:
-            settings["healthcheck"] = healthcheck
+        if health_check := health_check or {}:
+            settings["healthcheck"] = health_check
         if labels := labels or {}:
             settings["labels"] = sorted_dict(labels)
         if user is not None:
@@ -400,7 +400,7 @@ class ComposeConfigFile(YMLDictConfigFile):
             "environment": self.service_app_environment(),
             "volumes": self.service_app_volumes(),
             "depends_on": self.service_app_depends_on(),
-            "healthcheck": self.service_app_healthcheck(),
+            "health_check": self.service_app_health_check(),
             "cap_add": self.service_app_cap_add(),
             "ports": self.service_app_ports(),
         }
@@ -417,7 +417,7 @@ class ComposeConfigFile(YMLDictConfigFile):
         """Return the app service environment; override to add variables."""
         return {}
 
-    def service_app_healthcheck(self) -> dict[str, Any]:
+    def service_app_health_check(self) -> dict[str, Any]:
         """Return the app service health check; override to configure one."""
         return {}
 
