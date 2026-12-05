@@ -52,6 +52,41 @@ class TestComposeConfigFile:
             },
         }
 
+    def test_depends_on(self) -> None:
+        """Test method."""
+        compose = ComposeConfigFile.I
+
+        def service_database_server() -> dict[str, Any]:
+            raise AssertionError
+
+        assert compose.depends_on(service=service_database_server) == {
+            "database-server": {"condition": "service_healthy"},
+        }
+        assert compose.depends_on(service=service_database_server, condition=None) == {
+            "database-server": {},
+        }
+        assert compose.depends_on(service=service_database_server, condition="") == {
+            "database-server": {"condition": ""},
+        }
+        assert compose.depends_on(
+            service=service_database_server,
+            condition="service_started",
+        ) == {
+            "database-server": {"condition": "service_started"},
+        }
+        assert compose.depends_on(
+            service=service_database_server,
+            condition="service_completed_successfully",
+        ) == {
+            "database-server": {"condition": "service_completed_successfully"},
+        }
+        assert compose.depends_on(
+            service=service_database_server,
+            condition="custom_condition",
+        ) == {
+            "database-server": {"condition": "custom_condition"},
+        }
+
     def test_name(self) -> None:
         """Test method."""
         assert ComposeConfigFile.I.name() == "pyrig-containers"
@@ -208,13 +243,13 @@ class TestComposeConfigFile:
         assert compose.service(
             environment={"Z": "last", "A": "first"},
             networks={"backend": {}},
-            depends_on={"database": {"condition": "service_healthy"}},
+            depends_on=compose.depends_on(service=compose.service_app),
             healthcheck={"test": ["CMD", "true"]},
             labels={"com.example": "demo"},
         ) == {
             "environment": {"A": "first", "Z": "last"},
             "networks": {"backend": {}},
-            "depends_on": {"database": {"condition": "service_healthy"}},
+            "depends_on": {"app": {"condition": "service_healthy"}},
             "healthcheck": {"test": ["CMD", "true"]},
             "labels": {"com.example": "demo"},
             "cap_drop": ["ALL"],
@@ -246,6 +281,26 @@ class TestComposeConfigFile:
     def test_service_app_depends_on(self) -> None:
         """Test method."""
         assert ComposeConfigFile.I.service_app_depends_on() == {}
+
+        class ComposeWithDatabase(ComposeConfigFile):
+            def service_database_server(self) -> dict[str, Any]:
+                return self.service(image="postgres")
+
+            @override
+            def service_app_depends_on(self) -> dict[str, Any]:
+                return {
+                    **super().service_app_depends_on(),
+                    **self.depends_on(service=self.service_database_server),
+                }
+
+            @override
+            def services(self) -> tuple[Callable[[], dict[str, Any]], ...]:
+                return (*super().services(), self.service_database_server)
+
+        compose = ComposeWithDatabase()
+        assert compose._configs()["services"]["app"]["depends_on"] == {  # noqa: SLF001
+            "database-server": {"condition": "service_healthy"},
+        }
 
     def test_service_app_environment(self) -> None:
         """Test method."""
@@ -413,6 +468,11 @@ class TestComposeConfigFile:
             "source": "data",
             "target": "/data",
             "read_only": True,
+        }
+        assert compose.volume(Path("data"), Path("data"), type_="custom") == {
+            "type": "custom",
+            "source": "data",
+            "target": "/data",
         }
 
 

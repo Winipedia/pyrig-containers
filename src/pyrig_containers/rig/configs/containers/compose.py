@@ -4,7 +4,7 @@ from abc import abstractmethod
 from collections.abc import Callable
 from operator import itemgetter
 from pathlib import Path
-from typing import Any, Literal, override
+from typing import Any, override
 
 from pyrig.core.iterate import sorted_dict
 from pyrig.core.strings import normalize_func_name
@@ -88,6 +88,31 @@ class ComposeConfigFile(YMLDictConfigFile):
             configs["volumes"] = sorted_dict(volumes)
         return configs
 
+    def depends_on(
+        self,
+        *,
+        service: Callable[[], dict[str, Any]],
+        condition: str | None = "service_healthy",
+    ) -> dict[str, Any]:
+        """Return a Compose `depends_on` mapping.
+
+        Args:
+            service: Dependency service builder.
+            condition: Compose dependency condition; defaults to `service_healthy`
+                and is omitted when `None`.
+
+        Returns:
+            A `depends_on` mapping suitable for `service(..., depends_on=...)`.
+        """
+        options = {}
+        if condition is not None:
+            options["condition"] = condition
+        return {
+            self.service_name(service): {
+                **options,
+            },
+        }
+
     def override_file(self, mode: str) -> Path:
         """Return the Compose override path for a mode.
 
@@ -150,7 +175,7 @@ class ComposeConfigFile(YMLDictConfigFile):
         host_path: Path,
         container_path: Path,
         *,
-        type_: Literal["volume", "bind"] = "volume",
+        type_: str = "volume",
         read_only: bool = False,
     ) -> dict[str, Any]:
         """Return a Compose long-syntax volume mount.
@@ -158,7 +183,7 @@ class ComposeConfigFile(YMLDictConfigFile):
         Args:
             host_path: Relative host path or named volume identifier.
             container_path: Mount destination relative to the container root.
-            type_: Mount type, either `volume` or `bind`; defaults to `volume`.
+            type_: Compose mount type, such as `volume` or `bind`; defaults to `volume`.
             read_only: Whether to mount the volume read-only; defaults to `False`.
 
         Returns:
