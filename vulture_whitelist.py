@@ -15,6 +15,7 @@ from pyrig_containers.rig.configs.containers.compose_up import ComposeUpConfigFi
 from pyrig_containers.rig.configs.containers.file import ContainerfileConfigFile
 from pyrig_containers.rig.tools.containers.engine import ContainerEngine
 from pyrig_containers.rig.tools.containers.registry import ContainerRegistry
+from pyrig_containers.rig.tools.linting.container_file import ContainerfileLinter
 
 _CONFIG_FILE_OVERRIDES = (
     ComposeConfigFile._configs,  # noqa: SLF001
@@ -32,6 +33,7 @@ _CONFIG_FILES = (
     ComposePullConfigFile,
     ComposeUpConfigFile,
     ContainerfileConfigFile,
+    ContainerfileLinter,
 )
 _TOOLS = (
     ContainerEngine,

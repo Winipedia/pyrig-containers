@@ -13,6 +13,7 @@
 [![CICDSecurityChecker](https://img.shields.io/badge/%F0%9F%8C%88-zizmor-white?labelColor=white)](https://github.com/zizmorcore/zizmor)
 [![CaseConflictChecker](https://img.shields.io/badge/case--conflict-check--case--conflict-blue)](https://prek.j178.dev/reference/built-in-hooks/#check-case-conflict)
 [![CodeAnalyzer](https://img.shields.io/badge/code--analysis-CodeQL-181717?logo=github)](https://codeql.github.com/docs/)
+[![ContainerfileLinter](https://img.shields.io/badge/containers-hadolint-blue)](https://github.com/hadolint/hadolint)
 [![DeadCodeChecker](https://img.shields.io/badge/dead--code-vulture-blue)](https://github.com/jendrikseipp/vulture)
 [![DependencyChecker](https://img.shields.io/badge/dependencies-deptry-blue)](https://github.com/osprey-oss/deptry)
 [![EndOfFileFormatter](https://img.shields.io/badge/EOF-end--of--file--fixer-orange)](https://prek.j178.dev/reference/built-in-hooks/#end-of-file-fixer)
@@ -94,6 +95,8 @@ We do not guarantee compatibility with Docker or other container engines.
   commands with the correct files and arguments.
 - **Container tooling** — wrappers for the container engine (Podman) and the
   GitHub Container Registry, each contributing a badge.
+- **Containerfile linting** — Hadolint checks the root-level `Containerfile`
+  through a pre-commit hook.
 - **Automatic publishing** — deploy calls a reusable container-image workflow
   with separate build and publish jobs after a successful release.
 

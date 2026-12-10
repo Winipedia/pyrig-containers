@@ -1,6 +1,6 @@
 [project]
 name = "pyrig-containers"
-version = "4.30.5"
+version = "4.31.1"
 description = "A pyrig plugin to integrate containers."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -48,6 +48,7 @@ dev = [
   "bandit>=1.9.4",
   "deptry>=0.25.1",
   "detect-secrets>=1.5.0",
+  "hadolint-py>=2.16.1.0",
   "hypofuzz>=25.11.1",
   "hypothesis>=6.170.23",
   "mkdocstrings[python]>=1.0.8",

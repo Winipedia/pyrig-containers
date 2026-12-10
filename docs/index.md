@@ -13,6 +13,7 @@
 [![CICDSecurityChecker](https://img.shields.io/badge/%F0%9F%8C%88-zizmor-white?labelColor=white)](https://github.com/zizmorcore/zizmor)
 [![CaseConflictChecker](https://img.shields.io/badge/case--conflict-check--case--conflict-blue)](https://prek.j178.dev/reference/built-in-hooks/#check-case-conflict)
 [![CodeAnalyzer](https://img.shields.io/badge/code--analysis-CodeQL-181717?logo=github)](https://codeql.github.com/docs/)
+[![ContainerfileLinter](https://img.shields.io/badge/containers-hadolint-blue)](https://github.com/hadolint/hadolint)
 [![DeadCodeChecker](https://img.shields.io/badge/dead--code-vulture-blue)](https://github.com/jendrikseipp/vulture)
 [![DependencyChecker](https://img.shields.io/badge/dependencies-deptry-blue)](https://github.com/osprey-oss/deptry)
 [![EndOfFileFormatter](https://img.shields.io/badge/EOF-end--of--file--fixer-orange)](https://prek.j178.dev/reference/built-in-hooks/#end-of-file-fixer)
@@ -130,6 +131,12 @@ authenticate with a registry, to build and tag an image from the
 Containerfile, to save image archives, to create and push manifests, and to run
 Compose commands. It contributes `podman-compose` as a development
 dependency and a Podman badge to the project's README.
+
+### Containerfile linting
+
+`ContainerfileLinter` adds Hadolint through the `hadolint-py` development
+dependency and runs it as a pre-commit hook on the root-level `Containerfile`.
+The hook passes `--failure-threshold=style` so style-level findings fail.
 
 ### Container registry
 
