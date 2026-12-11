@@ -1,6 +1,5 @@
 """Wrapper around the Hadolint container build file linter."""
 
-from pathlib import Path
 from typing import Any, override
 
 from pyrig.core.subprocesses import Args
@@ -22,7 +21,7 @@ class ContainerfileLinter(CheckHookTool):
             priority=VersionControlHookManager.I.deprioritize(
                 SecretsChecker.I.check_hook(),
             ),
-            files=rf"^{self.file().as_posix()}$",
+            types=("dockerfile",),
             args=Args("--failure-threshold=style"),
         )
 
@@ -55,12 +54,6 @@ class ContainerfileLinter(CheckHookTool):
     def check_args(self, *args: str) -> Args:
         """Return Hadolint arguments."""
         return self.args(*args)
-
-    def file(self) -> Path:
-        """Return the path to the Containerfile."""
-        from pyrig_containers.rig.configs.containers.file import ContainerfileConfigFile  # noqa: PLC0415
-
-        return ContainerfileConfigFile.I.path()
 
     def lint_containerfile(self) -> Args:
         """Return the command used by the lint hook."""

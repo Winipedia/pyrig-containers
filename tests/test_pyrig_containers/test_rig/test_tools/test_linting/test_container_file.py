@@ -1,7 +1,5 @@
 """Test module."""
 
-from pathlib import Path
-
 from pyrig.rig.tools.packages.manager import PackageManager
 from pyrig.rig.tools.security.secrets import SecretsChecker
 
@@ -20,15 +18,11 @@ class TestContainerfileLinter:
         hook = ContainerfileLinter.I.check_hook()
         assert hook["priority"] > SecretsChecker.I.check_hook()["priority"]
         assert hook["args"] == ["--failure-threshold=style"]
-        assert hook["files"] == r"^Containerfile$"
+        assert hook["types"] == ["dockerfile"]
 
     def test_dev_dependencies(self) -> None:
         """Test method."""
         assert ContainerfileLinter.I.dev_dependencies() == ("hadolint-py",)
-
-    def test_file(self) -> None:
-        """Test method."""
-        assert ContainerfileLinter.I.file() == Path("Containerfile")
 
     def test_group(self) -> None:
         """Test method."""
