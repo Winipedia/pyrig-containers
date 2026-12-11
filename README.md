@@ -13,6 +13,7 @@
 [![CICDSecurityChecker](https://img.shields.io/badge/%F0%9F%8C%88-zizmor-white?labelColor=white)](https://github.com/zizmorcore/zizmor)
 [![CaseConflictChecker](https://img.shields.io/badge/case--conflict-check--case--conflict-blue)](https://prek.j178.dev/reference/built-in-hooks/#check-case-conflict)
 [![CodeAnalyzer](https://img.shields.io/badge/code--analysis-CodeQL-181717?logo=github)](https://codeql.github.com/docs/)
+[![ComposeLinter](https://img.shields.io/badge/containers-compose--lint-blue)](https://tmatens.github.io/compose-lint)
 [![ContainerfileLinter](https://img.shields.io/badge/containers-hadolint-blue)](https://github.com/hadolint/hadolint)
 [![DeadCodeChecker](https://img.shields.io/badge/dead--code-vulture-blue)](https://github.com/jendrikseipp/vulture)
 [![DependencyChecker](https://img.shields.io/badge/dependencies-deptry-blue)](https://github.com/osprey-oss/deptry)
@@ -86,8 +87,8 @@ We do not guarantee compatibility with Docker or other container engines.
 
 - **Containerfile** — a ready-to-use `Containerfile` generated at the project
   root.
-- **Compose files** — a shared `compose.yml` and overrides for building locally
-  or pulling the published image.
+- **Compose files** — a shared `compose.yml` and `compose-modes/` overrides
+  for building locally or pulling the published image.
 - **Environment file** — the `pyrig-env` plugin generates an empty `.env` file
   at the project root. `podman-compose` automatically detects and loads it, so
   you can add values for Compose configuration there.
@@ -97,6 +98,8 @@ We do not guarantee compatibility with Docker or other container engines.
   GitHub Container Registry, each contributing a badge.
 - **Containerfile linting** — Hadolint checks the root-level `Containerfile`
   through a pre-commit hook.
+- **Compose linting** — `compose-lint` checks root-level `compose*` YAML files
+through a pre-commit hook.
 - **Automatic publishing** — deploy calls a reusable container-image workflow
   with separate build and publish jobs after a successful release.
 

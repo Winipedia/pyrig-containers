@@ -57,7 +57,7 @@ def test_execute_compose_up(  # noqa: PLR0913
         env,
         "podman-compose",
         "--file=compose.yml",
-        f"--file=compose.{mode}.yml",
+        f"--file=compose-modes/{mode}.yml",
         "down",
         *cleanup_flags,
     ).run()
@@ -76,7 +76,7 @@ class TestComposeUpConfigFile:
             "exec",
             "podman-compose",
             "--file=compose.yml",
-            '--file=compose."${1}".yml',
+            '--file=compose-modes/"${1}".yml',
             "up",
             "--remove-orphans",
             "--force-recreate",
@@ -92,7 +92,7 @@ class TestComposeUpConfigFile:
             == r"""exec \
   podman-compose \
   --file=compose.yml \
-  --file=compose."${1}".yml \
+  --file=compose-modes/"${1}".yml \
   up \
   --remove-orphans \
   --force-recreate \

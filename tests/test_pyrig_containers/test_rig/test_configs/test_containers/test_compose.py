@@ -207,6 +207,17 @@ class TestComposeConfigFile:
             "disable": True,
         }
 
+    def test_modes_dir(self) -> None:
+        """Test the mode directory follows the base Compose parent."""
+        assert ComposeConfigFile.I.modes_dir() == Path("compose-modes")
+
+        class ComposeInDirectory(ComposeConfigFile):
+            @override
+            def parent_path(self) -> Path:
+                return Path("deployment")
+
+        assert ComposeInDirectory().modes_dir() == Path("deployment/compose-modes")
+
     def test_name(self) -> None:
         """Test method."""
         assert ComposeConfigFile.I.name() == "pyrig-containers"
@@ -227,8 +238,27 @@ class TestComposeConfigFile:
 
     def test_override_file(self) -> None:
         """Test method."""
-        assert ComposeConfigFile.I.override_file("build") == Path("compose.build.yml")
-        assert ComposeConfigFile.I.override_file("pull") == Path("compose.pull.yml")
+        compose = ComposeConfigFile.I
+        assert compose.override_file("build") == Path("compose-modes/build.yml")
+        assert compose.override_file("pull") == Path("compose-modes/pull.yml")
+
+        class ComposeInDirectory(ComposeConfigFile):
+            @override
+            def parent_path(self) -> Path:
+                return Path("deployment")
+
+        assert ComposeInDirectory().override_file("build") == Path(
+            "deployment/compose-modes/build.yml",
+        )
+
+        class ComposeWithModesDir(ComposeConfigFile):
+            @override
+            def modes_dir(self) -> Path:
+                return Path("custom-modes")
+
+        assert ComposeWithModesDir().override_file("pull") == Path(
+            "custom-modes/pull.yml",
+        )
 
     def test_parent_path(self) -> None:
         """Test method."""
@@ -613,7 +643,8 @@ class TestComposeOverrideConfigFile:
     def test_extension(self) -> None:
         """Test method."""
         assert ComposeBuildConfigFile.I.extension() == "yml"
-        assert ComposeBuildConfigFile.I.path() == Path("compose.build.yml")
+        assert ComposeBuildConfigFile.I.path() == Path("compose-modes/build.yml")
+        assert ComposePullConfigFile.I.path() == Path("compose-modes/pull.yml")
 
     def test_mode(self) -> None:
         """Test method."""
@@ -621,11 +652,11 @@ class TestComposeOverrideConfigFile:
 
     def test_parent_path(self) -> None:
         """Test method."""
-        assert ComposeBuildConfigFile.I.parent_path() == Path()
+        assert ComposeBuildConfigFile.I.parent_path() == Path("compose-modes")
 
     def test_stem(self) -> None:
         """Test method."""
-        assert ComposeBuildConfigFile.I.stem() == "compose.build"
+        assert ComposeBuildConfigFile.I.stem() == "build"
 
 
 class TestComposePullConfigFile:

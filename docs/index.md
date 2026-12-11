@@ -13,6 +13,7 @@
 [![CICDSecurityChecker](https://img.shields.io/badge/%F0%9F%8C%88-zizmor-white?labelColor=white)](https://github.com/zizmorcore/zizmor)
 [![CaseConflictChecker](https://img.shields.io/badge/case--conflict-check--case--conflict-blue)](https://prek.j178.dev/reference/built-in-hooks/#check-case-conflict)
 [![CodeAnalyzer](https://img.shields.io/badge/code--analysis-CodeQL-181717?logo=github)](https://codeql.github.com/docs/)
+[![ComposeLinter](https://img.shields.io/badge/containers-compose--lint-blue)](https://tmatens.github.io/compose-lint)
 [![ContainerfileLinter](https://img.shields.io/badge/containers-hadolint-blue)](https://github.com/hadolint/hadolint)
 [![DeadCodeChecker](https://img.shields.io/badge/dead--code-vulture-blue)](https://github.com/jendrikseipp/vulture)
 [![DependencyChecker](https://img.shields.io/badge/dependencies-deptry-blue)](https://github.com/osprey-oss/deptry)
@@ -108,9 +109,11 @@ these Python settings and the uv settings apply when the container runs.
 `ComposeConfigFile` generates a root-level `compose.yml` with the package
 project name and a single `app` service. It drops all Linux capabilities and
 enables `no-new-privileges` at runtime. `ComposeBuildConfigFile` generates the
-`compose.build.yml` override, which builds the service from the `Containerfile`.
-`ComposePullConfigFile` generates the `compose.pull.yml` override, which selects
+`compose-modes/build.yml` override, which builds the service from the `Containerfile`.
+`ComposePullConfigFile` generates the `compose-modes/pull.yml` override, which selects
 the registry's `latest` image and always pulls it when the service starts.
+Additional mode overrides can be placed in `compose-modes/`. Paths in overrides
+are relative to the base Compose file, not to the override directory.
 
 The `pyrig-env` plugin generates an empty `.env` file at the project root.
 `podman-compose` automatically detects and loads this file, allowing you to add
@@ -137,6 +140,12 @@ dependency and a Podman badge to the project's README.
 `ContainerfileLinter` adds Hadolint through the `hadolint-py` development
 dependency and runs it as a pre-commit hook on the root-level `Containerfile`.
 The hook passes `--failure-threshold=style` so style-level findings fail.
+
+### Compose linting
+
+`ComposeLinter` adds `compose-lint` as a development dependency and runs it as a
+pre-commit hook on root-level `compose*` YAML files. By default, high and
+critical findings fail.
 
 ### Container registry
 

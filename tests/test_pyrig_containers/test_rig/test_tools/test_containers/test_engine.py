@@ -84,12 +84,12 @@ class TestContainerEngine:
         assert tuple(
             ContainerEngine.I.compose_up_files_args(
                 "--detach",
-                files=(Path("compose.yml"), Path("compose.build.yml")),
+                files=(Path("compose.yml"), Path("compose-modes/build.yml")),
             ),
         ) == (
             "podman-compose",
             "--file=compose.yml",
-            "--file=compose.build.yml",
+            "--file=compose-modes/build.yml",
             "up",
             "--detach",
         )
@@ -105,12 +105,12 @@ class TestContainerEngine:
         assert tuple(
             ContainerEngine.I.compose_up_production_args(
                 "--quiet",
-                files=(Path("compose.yml"), Path("compose.prod.yml")),
+                files=(Path("compose.yml"), Path("compose-modes/prod.yml")),
             ),
         ) == (
             "podman-compose",
             "--file=compose.yml",
-            "--file=compose.prod.yml",
+            "--file=compose-modes/prod.yml",
             "up",
             "--remove-orphans",
             "--force-recreate",

@@ -24,8 +24,8 @@ class ComposeOverrideConfigFile(YMLDictConfigFile):
 
     @override
     def parent_path(self) -> Path:
-        """Return the directory containing the base Compose file."""
-        return ComposeConfigFile.I.parent_path()
+        """Return the directory containing the mode overrides."""
+        return ComposeConfigFile.I.override_file(self.mode()).parent
 
     @override
     def stem(self) -> str:
@@ -68,11 +68,6 @@ class ComposeConfigFile(YMLDictConfigFile):
     """The project's generated Compose configuration."""
 
     @override
-    def parent_path(self) -> Path:
-        """Return the project root directory."""
-        return Path()
-
-    @override
     def stem(self) -> str:
         """Return `"compose"`."""
         return "compose"
@@ -87,6 +82,11 @@ class ComposeConfigFile(YMLDictConfigFile):
         if volumes := self.named_volumes():
             configs["volumes"] = sorted_dict(volumes)
         return configs
+
+    @override
+    def parent_path(self) -> Path:
+        """Return the project root directory."""
+        return Path()
 
     def depends_on(
         self,
@@ -164,8 +164,7 @@ class ComposeConfigFile(YMLDictConfigFile):
         Returns:
             Path to the override file.
         """
-        path = self.path()
-        return path.with_suffix(f".{mode}{path.suffix}")
+        return self.modes_dir() / f"{mode}.{self.extension()}"
 
     def port(  # noqa: PLR0913
         self,
@@ -242,6 +241,10 @@ class ComposeConfigFile(YMLDictConfigFile):
         if read_only:
             volume["read_only"] = True
         return volume
+
+    def modes_dir(self) -> Path:
+        """Return the directory containing Compose mode overrides."""
+        return self.parent_path() / "compose-modes"
 
     def name(self) -> str:
         """Return the Compose project name derived from the package manager."""

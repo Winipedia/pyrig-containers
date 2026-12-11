@@ -299,6 +299,18 @@ wheels = [
 ]
 
 [[package]]
+name = "compose-lint"
+version = "1.11.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyyaml" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/93/b1/8146b78cf00bb3ecf7984e2a308122410aeeb52c64fa6a55267a0c1ce780/compose_lint-1.11.0.tar.gz", hash = "sha256:e9f275a955e568d87008a287d4a192a9b59dbf0e0093aeb83a0d495c82cd9f0c", size = 7015284, upload-time = "2026-12-02T13:38:50.106Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a6/02/543dd168bccb3e739dcc5afc3e143597b24b4e072191f0a9a83a66a7c752/compose_lint-1.11.0-py3-none-any.whl", hash = "sha256:f03d4acad7c2fcee22a974c63f285a957eefc1e220c9f39394b5ebf3b023db92", size = 501090, upload-time = "2026-12-02T13:38:48.375Z" },
+]
+
+[[package]]
 name = "coverage"
 version = "7.18.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1364,7 +1376,7 @@ wheels = [
 
 [[package]]
 name = "pyrig-containers"
-version = "4.32.1"
+version = "4.33.1"
 source = { editable = "." }
 dependencies = [
     { name = "pyrig" },
@@ -1376,6 +1388,7 @@ dependencies = [
 dev = [
     { name = "actionlint-py" },
     { name = "bandit" },
+    { name = "compose-lint" },
     { name = "deptry" },
     { name = "detect-secrets" },
     { name = "hadolint-py" },
@@ -1417,6 +1430,7 @@ requires-dist = [
 dev = [
     { name = "actionlint-py", specifier = ">=1.7.12.25" },
     { name = "bandit", specifier = ">=1.9.4" },
+    { name = "compose-lint", specifier = ">=1.11.0" },
     { name = "deptry", specifier = ">=0.25.1" },
     { name = "detect-secrets", specifier = ">=1.5.0" },
     { name = "hadolint-py", specifier = ">=2.16.1.0" },
