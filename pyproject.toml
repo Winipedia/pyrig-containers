@@ -27,7 +27,7 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = [
-  "pyrig>=19.57.0",
+  "pyrig>=19.71.0",
   "pyrig-env>=1.2.8",
   "pyrig-runtime>=3.28.0",
 ]

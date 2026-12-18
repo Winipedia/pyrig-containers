@@ -92,8 +92,9 @@ image and its paths — followed by the project's metadata, lock file, and
 source package.
 It installs only non-development dependencies with `uv`, then creates a
 non-root `appuser` (UID 1000), assigns it ownership of the workdir, and
-switches to that user. The entrypoint runs `uv run <project-name>`;
-`UV_NO_SYNC=1` prevents dependency synchronization at runtime. The default
+switches to that user. The environment places `.venv/bin` on `PATH`, and the
+entrypoint runs the installed project command directly without `uv run`.
+The relative path requires the project workdir to remain current. The default
 `CMD` is `--help`, which runs when no arguments are passed to the container.
 The image also sets `UV_NO_GROUP=dev` to omit development dependencies,
 `UV_LOCKED=1` to require the lock file to match the project metadata, and
@@ -101,14 +102,16 @@ The image also sets `UV_NO_GROUP=dev` to omit development dependencies,
 editable source. Together with `UV_COMPILE_BYTECODE=1`, this lets uv compile
 the project and its dependencies to bytecode during installation.
 
-The image sets `PYTHONUNBUFFERED=1` and `PYTHONDONTWRITEBYTECODE=1` as well;
-these Python settings and the uv settings apply when the container runs.
+The image sets `PYTHONUNBUFFERED=1` and `PYTHONDONTWRITEBYTECODE=1` as well.
+The production uv settings remain available for uv commands run in the container.
 
 ### Compose configuration
 
 `ComposeConfigFile` generates a root-level `compose.yml` with the package
-project name and a single `app` service. It drops all Linux capabilities and
-enables `no-new-privileges` at runtime. `ComposeBuildConfigFile` generates the
+project name and a single `app` service. Services use a read-only root filesystem
+by default, drop all Linux capabilities, and enable `no-new-privileges` at
+runtime. They also default some values for`deploy.resources.limits`.
+`ComposeBuildConfigFile` generates the
 `compose-modes/build.yml` override, which builds the service from the `Containerfile`.
 `ComposePullConfigFile` generates the `compose-modes/pull.yml` override, which selects
 the registry's `latest` image and always pulls it when the service starts.

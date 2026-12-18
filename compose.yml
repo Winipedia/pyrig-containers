@@ -2,6 +2,12 @@
 "name": "pyrig-containers"
 "services":
   "app":
+    "deploy":
+      "resources":
+        "limits":
+          "cpus": "1"
+          "memory": "1G"
+    "read_only": true
     "cap_drop":
       - "ALL"
     "security_opt":

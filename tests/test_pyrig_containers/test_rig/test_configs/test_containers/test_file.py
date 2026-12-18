@@ -39,9 +39,13 @@ class TestContainerfileConfigFile:
 
     def test_content(self) -> None:
         """Test method."""
+        production_env = (
+            "PATH=.venv/bin:${PATH} UV_COMPILE_BYTECODE=1 UV_LOCKED=1 "
+            "UV_NO_EDITABLE=1 UV_NO_GROUP=dev UV_NO_SYNC=1"
+        )
         assert (
             ContainerfileConfigFile.I.content()
-            == r"""FROM python:3.15-slim
+            == rf"""FROM python:3.15-slim
 WORKDIR /pyrig-containers
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
@@ -49,7 +53,7 @@ COPY LICENSE README.md pyproject.toml uv.lock ./
 COPY src/pyrig_containers src/pyrig_containers
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-ENV UV_COMPILE_BYTECODE=1 UV_LOCKED=1 UV_NO_EDITABLE=1 UV_NO_GROUP=dev UV_NO_SYNC=1
+ENV {production_env}
 
 RUN uv sync
 
@@ -57,7 +61,7 @@ RUN useradd --create-home --uid=1000 appuser \
     && chown appuser:appuser .
 USER 1000
 
-ENTRYPOINT ["uv", "run", "pyrig-containers"]
+ENTRYPOINT ["pyrig-containers"]
 CMD ["--help"]
 """
         )
@@ -83,14 +87,12 @@ CMD ["--help"]
     def test_entrypoint(self) -> None:
         """Test method."""
         assert ContainerfileConfigFile.I.entrypoint() == (
-            'ENTRYPOINT ["uv", "run", "pyrig-containers"]'
+            'ENTRYPOINT ["pyrig-containers"]'
         )
 
     def test_entrypoint_args(self) -> None:
         """Test method."""
-        assert str(ContainerfileConfigFile.I.entrypoint_args()) == (
-            "uv run pyrig-containers"
-        )
+        assert str(ContainerfileConfigFile.I.entrypoint_args()) == "pyrig-containers"
 
     def test_env(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """Test method."""
@@ -106,6 +108,7 @@ CMD ["--help"]
         assert ContainerfileConfigFile.I.environments() == (
             {"PYTHONUNBUFFERED": "1", "PYTHONDONTWRITEBYTECODE": "1"},
             {
+                "PATH": ".venv/bin:${PATH}",
                 "UV_COMPILE_BYTECODE": "1",
                 "UV_LOCKED": "1",
                 "UV_NO_EDITABLE": "1",
@@ -142,6 +145,7 @@ CMD ["--help"]
     def test_package_manager_environment(self) -> None:
         """Test method."""
         assert ContainerfileConfigFile.I.package_manager_environment() == {
+            "PATH": ".venv/bin:${PATH}",
             "UV_COMPILE_BYTECODE": "1",
             "UV_LOCKED": "1",
             "UV_NO_EDITABLE": "1",
@@ -152,13 +156,6 @@ CMD ["--help"]
     def test_parent_path(self) -> None:
         """Test method."""
         assert ContainerfileConfigFile.I.parent_path() == Path()
-
-    def test_project_entrypoint_args(self) -> None:
-        """Test method."""
-        assert (
-            str(ContainerfileConfigFile.I.project_entrypoint_args())
-            == "pyrig-containers"
-        )
 
     def test_python_environment(self) -> None:
         """Test method."""

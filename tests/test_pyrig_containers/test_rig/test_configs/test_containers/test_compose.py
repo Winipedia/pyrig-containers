@@ -49,6 +49,10 @@ class TestComposeConfigFile:
             "name": "pyrig-containers",
             "services": {
                 "app": {
+                    "deploy": {
+                        "resources": {"limits": {"cpus": "1", "memory": "1G"}},
+                    },
+                    "read_only": True,
                     "cap_drop": ["ALL"],
                     "security_opt": ["no-new-privileges:true"],
                 },
@@ -106,6 +110,7 @@ class TestComposeConfigFile:
             "healthcheck",
             "labels",
             "user",
+            "deploy",
             "read_only",
             "cap_drop",
             "cap_add",
@@ -324,6 +329,8 @@ class TestComposeConfigFile:
         ) == {
             "image": "example",
             "build": {},
+            "deploy": {"resources": {"limits": {"cpus": "0.5", "memory": "512M"}}},
+            "read_only": True,
             "cap_drop": ["ALL"],
             "security_opt": ["no-new-privileges:true"],
         }
@@ -335,14 +342,17 @@ class TestComposeConfigFile:
             "image": "example",
             "pull_policy": "always",
             "build": {},
+            "deploy": {"resources": {"limits": {"cpus": "0.5", "memory": "512M"}}},
+            "read_only": True,
             "cap_drop": ["ALL"],
             "security_opt": ["no-new-privileges:true"],
         }
         assert compose.service() == {
+            "deploy": {"resources": {"limits": {"cpus": "0.5", "memory": "512M"}}},
+            "read_only": True,
             "cap_drop": ["ALL"],
             "security_opt": ["no-new-privileges:true"],
         }
-
         settings = ComposeConfigFile.I.service(
             security_opt=[],
             cap_drop=[],
@@ -375,6 +385,7 @@ class TestComposeConfigFile:
             "secrets": [],
             "restart": "no",
             "user": "",
+            "deploy": {"resources": {"limits": {"cpus": "0.5", "memory": "512M"}}},
             "read_only": False,
             "cap_drop": [],
             "cap_add": ["NET_BIND_SERVICE"],
@@ -401,7 +412,9 @@ class TestComposeConfigFile:
             "networks": {"backend": {}},
             "depends_on": {"app": {"condition": "service_healthy"}},
             "healthcheck": {"test": ["CMD", "true"]},
+            "deploy": {"resources": {"limits": {"cpus": "0.5", "memory": "512M"}}},
             "labels": {"com.example": "demo"},
+            "read_only": True,
             "cap_drop": ["ALL"],
             "security_opt": ["no-new-privileges:true"],
         }
@@ -409,6 +422,8 @@ class TestComposeConfigFile:
     def test_service_app(self) -> None:
         """Test method."""
         assert ComposeConfigFile.I.service_app() == {
+            "deploy": {"resources": {"limits": {"cpus": "1", "memory": "1G"}}},
+            "read_only": True,
             "cap_drop": ["ALL"],
             "security_opt": ["no-new-privileges:true"],
         }
@@ -423,9 +438,24 @@ class TestComposeConfigFile:
                 return ["SYS_ADMIN", "CHOWN"]
 
         assert ComposeWithCapabilities().service_app() == {
+            "deploy": {"resources": {"limits": {"cpus": "1", "memory": "1G"}}},
+            "read_only": True,
             "cap_drop": ["ALL"],
             "cap_add": ["CHOWN", "SYS_ADMIN"],
             "security_opt": ["no-new-privileges:true"],
+        }
+
+    def test_service_app_cpus(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_app_cpus() == 1.0
+
+        class ComposeWithCpus(ComposeConfigFile):
+            @override
+            def service_app_cpus(self) -> float:
+                return 4.0
+
+        assert ComposeWithCpus().service_app()["deploy"] == {
+            "resources": {"limits": {"cpus": "4", "memory": "1G"}},
         }
 
     def test_service_app_depends_on(self) -> None:
@@ -469,6 +499,19 @@ class TestComposeConfigFile:
         assert compose._configs()["services"]["app"]["healthcheck"] == {  # noqa: SLF001
             "test": ["CMD", "true"],
             "interval": "30s",
+        }
+
+    def test_service_app_memory(self) -> None:
+        """Test method."""
+        assert ComposeConfigFile.I.service_app_memory() == "1G"
+
+        class ComposeWithMemory(ComposeConfigFile):
+            @override
+            def service_app_memory(self) -> str:
+                return "4G"
+
+        assert ComposeWithMemory().service_app()["deploy"] == {
+            "resources": {"limits": {"cpus": "1", "memory": "4G"}},
         }
 
     def test_service_app_name(self) -> None:
@@ -520,6 +563,8 @@ class TestComposeConfigFile:
             "health_check": {},
             "cap_add": [],
             "ports": [],
+            "cpus": 1.0,
+            "memory": "1G",
         }
 
     def test_service_app_volumes(self) -> None:
@@ -545,10 +590,23 @@ class TestComposeConfigFile:
         """Test method."""
         assert ComposeConfigFile.I.service_as_dict(ComposeConfigFile.I.service_app) == {
             "app": {
+                "deploy": {"resources": {"limits": {"cpus": "1", "memory": "1G"}}},
+                "read_only": True,
                 "cap_drop": ["ALL"],
                 "security_opt": ["no-new-privileges:true"],
             },
         }
+
+    def test_service_deploy_limits(self) -> None:
+        """Test method."""
+        custom = {"resources": {"limits": {"cpus": "4", "memory": "4G"}}}
+        assert ComposeConfigFile.I.service(cpus=4, memory="4G")["deploy"] == custom
+        assert (
+            ComposeConfigFile.I.service(cpus=0.333)["deploy"]["resources"]["limits"][
+                "cpus"
+            ]
+            == "0.333"
+        )
 
     def test_service_name(self) -> None:
         """Test method."""
@@ -583,11 +641,15 @@ class TestComposeConfigFile:
         compose = MultipleServices()
         expected = {
             "app": {
+                "deploy": {"resources": {"limits": {"cpus": "1", "memory": "1G"}}},
+                "read_only": True,
                 "cap_drop": ["ALL"],
                 "security_opt": ["no-new-privileges:true"],
             },
             "database-server": {
                 "image": "postgres",
+                "deploy": {"resources": {"limits": {"cpus": "0.5", "memory": "512M"}}},
+                "read_only": True,
                 "cap_drop": ["ALL"],
                 "security_opt": ["no-new-privileges:true"],
             },

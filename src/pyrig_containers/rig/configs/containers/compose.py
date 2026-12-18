@@ -317,9 +317,11 @@ class ComposeConfigFile(YMLDictConfigFile):
         depends_on: dict[str, Any] | None = None,
         restart: str | None = None,
         health_check: dict[str, Any] | None = None,
+        cpus: float = 0.5,
+        memory: str = "512M",
         labels: dict[str, Any] | None = None,
         user: str | None = None,
-        read_only: bool | None = None,
+        read_only: bool = True,
         cap_drop: list[str] | None = None,
         cap_add: list[str] | None = None,
         security_opt: list[str] | None = None,
@@ -342,9 +344,14 @@ class ComposeConfigFile(YMLDictConfigFile):
             depends_on: Dependency service names mapped to their conditions.
             restart: Container restart policy.
             health_check: Container health check options.
+            cpus: CPU limit under `deploy.resources.limits`, rendered without
+                trailing zeros; defaults to `0.5`.
+            memory: Memory limit under `deploy.resources.limits`; defaults to
+                `512M`.
             labels: Container labels.
             user: User running the container.
-            read_only: Whether the container filesystem is read-only.
+            read_only: Whether the container filesystem is read-only; defaults to
+                `True`.
             cap_drop: Linux capabilities to drop; defaults to `["ALL"]`.
             cap_add: Linux capabilities to add; omitted when empty or `None`.
             security_opt: Security options; defaults to `["no-new-privileges:true"]`.
@@ -387,8 +394,10 @@ class ComposeConfigFile(YMLDictConfigFile):
             settings["labels"] = sorted_dict(labels)
         if user is not None:
             settings["user"] = user
-        if read_only is not None:
-            settings["read_only"] = read_only
+        settings["deploy"] = {
+            "resources": {"limits": {"cpus": format(cpus, "g"), "memory": memory}},
+        }
+        settings["read_only"] = read_only
         settings["cap_drop"] = ["ALL"] if cap_drop is None else sorted(cap_drop)
         if cap_add := cap_add or []:
             settings["cap_add"] = sorted(cap_add)
@@ -406,11 +415,17 @@ class ComposeConfigFile(YMLDictConfigFile):
             "health_check": self.service_app_health_check(),
             "cap_add": self.service_app_cap_add(),
             "ports": self.service_app_ports(),
+            "cpus": self.service_app_cpus(),
+            "memory": self.service_app_memory(),
         }
 
     def service_app_cap_add(self) -> list[str]:
         """Return capabilities to add to the app service."""
         return []
+
+    def service_app_cpus(self) -> float:
+        """Return the CPU limit of the app service."""
+        return 1
 
     def service_app_depends_on(self) -> dict[str, Any]:
         """Return the app service dependencies; override to add dependencies."""
@@ -423,6 +438,10 @@ class ComposeConfigFile(YMLDictConfigFile):
     def service_app_health_check(self) -> dict[str, Any]:
         """Return the app service health check; override to configure one."""
         return {}
+
+    def service_app_memory(self) -> str:
+        """Return the memory limit of the app service."""
+        return "1G"
 
     def service_app_ports(self) -> list[dict[str, Any]]:
         """Return the app service ports; override to add long-syntax port mappings."""

@@ -150,8 +150,8 @@ class ContainerfileConfigFile(StringConfigFile):
         return Args("--help")
 
     def entrypoint_args(self) -> Args:
-        """Return arguments to run the project command with uv."""
-        return PackageManager.I.run_args(*self.project_entrypoint_args())
+        """Return arguments to run the installed project command."""
+        return Args(PackageManager.I.project_name())
 
     def environments(self) -> tuple[dict[str, str], ...]:
         """Return the environment groups to include in the container."""
@@ -189,10 +189,6 @@ class ContainerfileConfigFile(StringConfigFile):
     def package_manager_environment(self) -> dict[str, str]:
         """Return the environment settings for the package manager."""
         return PackageManager.I.production_environment()
-
-    def project_entrypoint_args(self) -> Args:
-        """Return the project command invoked by the container entrypoint."""
-        return Args(PackageManager.I.project_name())
 
     def python_environment(self) -> dict[str, str]:
         """Return the Python environment settings used in the container."""
