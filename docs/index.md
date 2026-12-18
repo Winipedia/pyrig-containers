@@ -144,8 +144,8 @@ The hook passes `--failure-threshold=style` so style-level findings fail.
 ### Compose linting
 
 `ComposeLinter` adds `compose-lint` as a development dependency and runs it as a
-pre-commit hook on root-level `compose*` YAML files. By default, high and
-critical findings fail.
+pre-commit hook on root-level `compose*` YAML files. The hook uses
+`compose-lint check --fail-on=low`, so low-severity findings and above fail.
 
 ### Container registry
 

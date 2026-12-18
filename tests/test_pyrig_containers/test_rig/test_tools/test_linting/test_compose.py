@@ -13,7 +13,7 @@ class TestComposeLinter:
 
     def test_check_args(self) -> None:
         """Test method."""
-        assert ComposeLinter.I.check_args() == ("compose-lint",)
+        assert ComposeLinter.I.check_args() == ("compose-lint", "check")
 
     def test_check_hook(self) -> None:
         """Test method."""

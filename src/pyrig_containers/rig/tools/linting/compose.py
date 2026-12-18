@@ -18,6 +18,7 @@ class ComposeLinter(CheckHookTool):
         """Return the Compose lint hook."""
         return VersionControlHookManager.I.local_hook(
             self.lint_compose,
+            args=Args("--fail-on=low"),
             priority=VersionControlHookManager.I.deprioritize(
                 SecretsChecker.I.check_hook(),
             ),
@@ -47,9 +48,9 @@ class ComposeLinter(CheckHookTool):
 
     @override
     def check_args(self, *args: str) -> Args:
-        """Return compose-lint arguments."""
-        return self.args(*args)
+        """Return arguments for the compose-lint check subcommand."""
+        return self.args("check", *args)
 
     def lint_compose(self) -> Args:
-        """Return the command used by the lint hook."""
+        """Return the compose-lint check command used by the lint hook."""
         return PackageManager.I.run_args(*self.check_args())
