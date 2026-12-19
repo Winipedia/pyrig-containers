@@ -83,6 +83,7 @@ class TestComposeConfigFile:
             ports=[compose.port(80, 8080)],
             networks={"default": {}},
             volumes=[compose.volume(Path("data"), Path("data"))],
+            tmpfs=[Path("run"), Path("var/cache/app")],
             depends_on=compose.depends_on(service=compose.service_app),
             restart="always",
             health_check=health_check,
@@ -93,6 +94,10 @@ class TestComposeConfigFile:
             cap_add=["CHOWN"],
             security_opt=["no-new-privileges:true"],
         )
+        assert settings["tmpfs"] == [
+            "/run:U,mode=700",
+            "/var/cache/app:U,mode=700",
+        ]
         assert list(settings) == [
             "image",
             "pull_policy",
@@ -105,6 +110,7 @@ class TestComposeConfigFile:
             "ports",
             "networks",
             "volumes",
+            "tmpfs",
             "depends_on",
             "restart",
             "healthcheck",
@@ -366,6 +372,7 @@ class TestComposeConfigFile:
             depends_on={},
             secrets=[],
             volumes=[],
+            tmpfs=[],
             ports=[],
             env_file=[],
             environment={},
@@ -418,6 +425,51 @@ class TestComposeConfigFile:
             "cap_drop": ["ALL"],
             "security_opt": ["no-new-privileges:true"],
         }
+
+    def test_service_accepts_iterables(self) -> None:
+        """Test service list options accept arbitrary iterables."""
+        compose = ComposeConfigFile.I
+        settings = compose.service(
+            entrypoint=iter(["run"]),
+            command=("serve",),
+            env_file=iter([".env"]),
+            secrets=("secret",),
+            ports=iter([compose.port(8080), compose.port(80)]),
+            volumes=iter(
+                [
+                    compose.volume(Path("z"), Path("z")),
+                    compose.volume(Path("a"), Path("a")),
+                ],
+            ),
+            tmpfs=iter([Path("run")]),
+            cap_drop=iter(["SYS_ADMIN", "CHOWN"]),
+            cap_add=iter(["SYS_ADMIN", "CHOWN"]),
+            security_opt=iter(["custom-option"]),
+        )
+        assert settings["entrypoint"] == ["run"]
+        assert settings["command"] == ["serve"]
+        assert settings["env_file"] == [".env"]
+        assert settings["secrets"] == ["secret"]
+        assert [port["target"] for port in settings["ports"]] == [80, 8080]
+        assert [volume["target"] for volume in settings["volumes"]] == [
+            "/a",
+            "/z",
+        ]
+        assert settings["tmpfs"] == ["/run:U,mode=700"]
+        assert settings["cap_drop"] == ["CHOWN", "SYS_ADMIN"]
+        assert settings["cap_add"] == ["CHOWN", "SYS_ADMIN"]
+        assert settings["security_opt"] == ["custom-option"]
+
+        empty_iterable_settings = compose.service(
+            ports=iter(()),
+            volumes=iter(()),
+            tmpfs=iter(()),
+            cap_add=iter(()),
+        )
+        assert "ports" not in empty_iterable_settings
+        assert "volumes" not in empty_iterable_settings
+        assert "tmpfs" not in empty_iterable_settings
+        assert "cap_add" not in empty_iterable_settings
 
     def test_service_app(self) -> None:
         """Test method."""

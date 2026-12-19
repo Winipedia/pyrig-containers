@@ -306,14 +306,15 @@ class ComposeConfigFile(YMLDictConfigFile):
         image: str | None = None,
         pull_policy: str | None = None,
         build: dict[str, Any] | None = None,
-        entrypoint: list[str] | None = None,
-        command: list[str] | None = None,
-        env_file: list[Any] | None = None,
+        entrypoint: Iterable[str] = (),
+        command: Iterable[str] = (),
+        env_file: Iterable[Any] = (),
         environment: dict[str, Any] | None = None,
-        secrets: list[Any] | None = None,
-        ports: list[dict[str, Any]] | None = None,
+        secrets: Iterable[Any] = (),
+        ports: Iterable[dict[str, Any]] = (),
         networks: dict[str, Any] | None = None,
-        volumes: list[dict[str, Any]] | None = None,
+        volumes: Iterable[dict[str, Any]] = (),
+        tmpfs: Iterable[Path] = (),
         depends_on: dict[str, Any] | None = None,
         restart: str | None = None,
         health_check: dict[str, Any] | None = None,
@@ -322,11 +323,13 @@ class ComposeConfigFile(YMLDictConfigFile):
         labels: dict[str, Any] | None = None,
         user: str | None = None,
         read_only: bool = True,
-        cap_drop: list[str] | None = None,
-        cap_add: list[str] | None = None,
-        security_opt: list[str] | None = None,
+        cap_drop: Iterable[str] = ("ALL",),
+        cap_add: Iterable[str] = (),
+        security_opt: Iterable[str] = ("no-new-privileges:true",),
     ) -> dict[str, Any]:
         """Return service settings with ordered keys and hardening defaults.
+
+        List-valued options accept iterables and are emitted as lists.
 
         Args:
             image: Image name.
@@ -341,6 +344,8 @@ class ComposeConfigFile(YMLDictConfigFile):
                 omitted when empty.
             networks: Network names mapped to their service-specific options.
             volumes: Long-syntax mounts, sorted by target; omitted when empty.
+            tmpfs: Tmpfs mount paths, rendered as absolute paths with `:U,mode=700`;
+                omitted when empty.
             depends_on: Dependency service names mapped to their conditions.
             restart: Container restart policy.
             health_check: Container health check options.
@@ -353,7 +358,7 @@ class ComposeConfigFile(YMLDictConfigFile):
             read_only: Whether the container filesystem is read-only; defaults to
                 `True`.
             cap_drop: Linux capabilities to drop; defaults to `["ALL"]`.
-            cap_add: Linux capabilities to add; omitted when empty or `None`.
+            cap_add: Linux capabilities to add; omitted when empty.
             security_opt: Security options; defaults to `["no-new-privileges:true"]`.
 
         Returns:
@@ -366,24 +371,26 @@ class ComposeConfigFile(YMLDictConfigFile):
             settings["pull_policy"] = pull_policy
         if build is not None:
             settings["build"] = sorted_dict(build)
-        if entrypoint is not None:
-            settings["entrypoint"] = entrypoint
-        if command is not None:
-            settings["command"] = command
-        if env_file is not None:
-            settings["env_file"] = env_file
+        if entrypoint != ():
+            settings["entrypoint"] = list(entrypoint)
+        if command != ():
+            settings["command"] = list(command)
+        if env_file != ():
+            settings["env_file"] = list(env_file)
         if environment := environment or {}:
             settings["environment"] = sorted_dict(environment)
-        if secrets is not None:
-            settings["secrets"] = secrets
-        if ports := ports or []:
+        if secrets != ():
+            settings["secrets"] = list(secrets)
+        if ports := list(ports):
             ports.sort(key=lambda port: str(port["target"]))
             settings["ports"] = ports
         if networks := networks or {}:
             settings["networks"] = sorted_dict(networks)
-        if volumes := volumes or []:
+        if volumes := list(volumes):
             volumes.sort(key=itemgetter("target"))
             settings["volumes"] = volumes
+        if tmpfs := list(tmpfs):
+            settings["tmpfs"] = [f"/{path.as_posix()}:U,mode=700" for path in tmpfs]
         if depends_on := depends_on or {}:
             settings["depends_on"] = sorted_dict(depends_on)
         if restart is not None:
@@ -398,12 +405,10 @@ class ComposeConfigFile(YMLDictConfigFile):
             "resources": {"limits": {"cpus": format(cpus, "g"), "memory": memory}},
         }
         settings["read_only"] = read_only
-        settings["cap_drop"] = ["ALL"] if cap_drop is None else sorted(cap_drop)
-        if cap_add := cap_add or []:
+        settings["cap_drop"] = sorted(cap_drop)
+        if cap_add := list(cap_add):
             settings["cap_add"] = sorted(cap_add)
-        settings["security_opt"] = (
-            ["no-new-privileges:true"] if security_opt is None else security_opt
-        )
+        settings["security_opt"] = list(security_opt)
         return settings
 
     def service_app_settings(self) -> dict[str, Any]:
