@@ -1,10 +1,13 @@
 """Test module."""
 
 from collections.abc import Callable
+from importlib.util import module_from_spec, spec_from_file_location
 from io import StringIO
 from pathlib import Path
+from types import ModuleType
 from typing import Any, override
 
+import pytest
 from pyrig.core.subprocesses import Args
 
 from pyrig_containers.rig.configs.containers.compose import (
@@ -59,7 +62,7 @@ class TestComposeConfigFile:
             },
         }
 
-    def test_configuration_key_order(self) -> None:
+    def test_configuration_key_order(self, image_resources: ModuleType) -> None:
         """Test the generated mapping and YAML retain the intended key order."""
         compose = ComposeConfigFile.I
         health_check = compose.health_check(
@@ -72,7 +75,7 @@ class TestComposeConfigFile:
             disable=False,
         )
         settings = compose.service(
-            image="example",
+            image=("example", image_resources),
             pull_policy="always",
             build={"context": "."},
             entrypoint=["run"],
@@ -218,6 +221,17 @@ class TestComposeConfigFile:
             "disable": True,
         }
 
+    def test_image_from_resource(self, image_resources: ModuleType) -> None:
+        """Test resolving a pinned image reference from a package resource."""
+        assert (
+            ComposeConfigFile.I.image_from_resource("app", image_resources)
+            == "ghcr.io/example/app:1.2.3@sha256:abc123"
+        )
+        assert (
+            ComposeConfigFile.I.service(image=("app", image_resources))["image"]
+            == "ghcr.io/example/app:1.2.3@sha256:abc123"
+        )
+
     def test_modes_dir(self) -> None:
         """Test the mode directory follows the base Compose parent."""
         assert ComposeConfigFile.I.modes_dir() == Path("compose-modes")
@@ -326,14 +340,14 @@ class TestComposeConfigFile:
             "protocol": "tcp",
         }
 
-    def test_service(self) -> None:
+    def test_service(self, image_resources: ModuleType) -> None:
         """Test method."""
         compose = ComposeConfigFile.I
         assert ComposeConfigFile.I.service(
             build={},
-            image="example",
+            image=("example", image_resources),
         ) == {
-            "image": "example",
+            "image": "example:latest@sha256:example-digest",
             "build": {},
             "deploy": {"resources": {"limits": {"cpus": "0.5", "memory": "512M"}}},
             "read_only": True,
@@ -341,11 +355,11 @@ class TestComposeConfigFile:
             "security_opt": ["no-new-privileges:true"],
         }
         assert compose.service(
-            image="example",
+            image=("example", image_resources),
             pull_policy="always",
             build={},
         ) == {
-            "image": "example",
+            "image": "example:latest@sha256:example-digest",
             "pull_policy": "always",
             "build": {},
             "deploy": {"resources": {"limits": {"cpus": "0.5", "memory": "512M"}}},
@@ -379,11 +393,11 @@ class TestComposeConfigFile:
             user="",
             entrypoint=[],
             command=[],
-            image="example",
+            image=("example", image_resources),
             build={},
         )
         expected = {
-            "image": "example",
+            "image": "example:latest@sha256:example-digest",
             "pull_policy": "missing",
             "build": {},
             "entrypoint": [],
@@ -510,13 +524,13 @@ class TestComposeConfigFile:
             "resources": {"limits": {"cpus": "4", "memory": "1G"}},
         }
 
-    def test_service_app_depends_on(self) -> None:
+    def test_service_app_depends_on(self, image_resources: ModuleType) -> None:
         """Test method."""
         assert ComposeConfigFile.I.service_app_depends_on() == {}
 
         class ComposeWithDatabase(ComposeConfigFile):
             def service_database_server(self) -> dict[str, Any]:
-                return self.service(image="postgres")
+                return self.service(image=("postgres", image_resources))
 
             @override
             def service_app_depends_on(self) -> dict[str, Any]:
@@ -679,12 +693,12 @@ class TestComposeConfigFile:
         """Test method."""
         assert ComposeConfigFile.I.services() == (ComposeConfigFile.I.service_app,)
 
-    def test_services_configs(self) -> None:
+    def test_services_configs(self, image_resources: ModuleType) -> None:
         """Test method."""
 
         class MultipleServices(ComposeConfigFile):
             def service_database_server(self) -> dict[str, Any]:
-                return self.service(image="postgres")
+                return self.service(image=("postgres", image_resources))
 
             @override
             def services(self) -> tuple[Callable[[], dict[str, Any]], ...]:
@@ -699,7 +713,7 @@ class TestComposeConfigFile:
                 "security_opt": ["no-new-privileges:true"],
             },
             "database-server": {
-                "image": "postgres",
+                "image": "postgres:latest@sha256:postgres-digest",
                 "deploy": {"resources": {"limits": {"cpus": "0.5", "memory": "512M"}}},
                 "read_only": True,
                 "cap_drop": ["ALL"],
@@ -786,3 +800,26 @@ class TestComposePullConfigFile:
             "image": "ghcr.io/winipedia/pyrig-containers:latest",
             "pull_policy": "always",
         }
+
+
+@pytest.fixture
+def image_resources(tmp_path: Path) -> ModuleType:
+    """Create a package with image resources."""
+    package_dir = tmp_path / "image_resources"
+    package_dir.mkdir()
+    (package_dir / "__init__.py").write_text("", encoding="utf-8")
+    (package_dir / "example").write_text(
+        "example\nlatest\nsha256\nexample-digest",
+        encoding="utf-8",
+    )
+    (package_dir / "postgres").write_text(
+        "postgres\nlatest\nsha256\npostgres-digest",
+        encoding="utf-8",
+    )
+    (package_dir / "app").write_text(
+        "ghcr.io/example/app\n1.2.3\nsha256\nabc123",
+        encoding="utf-8",
+    )
+    spec = spec_from_file_location("image_resources", package_dir / "__init__.py")
+    assert spec is not None
+    return module_from_spec(spec)

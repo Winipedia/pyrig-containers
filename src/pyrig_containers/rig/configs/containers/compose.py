@@ -4,11 +4,14 @@ from abc import abstractmethod
 from collections.abc import Callable, Iterable
 from operator import itemgetter
 from pathlib import Path
+from types import ModuleType
 from typing import Any, override
 
 from pyrig.core.iterate import sorted_dict
+from pyrig.core.resources import resource_content
 from pyrig.core.strings import normalize_func_name
-from pyrig.rig.configs.base.yaml import YMLDictConfigFile
+from pyrig.rig.configs.base.yaml import YMLDictConfigFile, commented_map
+from pyrig.rig.tools.linting.yaml import YAMLLinter
 from pyrig.rig.tools.packages.manager import PackageManager
 from pyrig_runtime.core.strings import snake_to_kebab_case
 
@@ -303,7 +306,7 @@ class ComposeConfigFile(YMLDictConfigFile):
     def service(  # noqa: C901, PLR0912, PLR0913
         self,
         *,
-        image: str | None = None,
+        image: tuple[str, ModuleType] | None = None,
         pull_policy: str | None = None,
         build: dict[str, Any] | None = None,
         entrypoint: Iterable[str] = (),
@@ -332,7 +335,8 @@ class ComposeConfigFile(YMLDictConfigFile):
         List-valued options accept iterables and are emitted as lists.
 
         Args:
-            image: Image name.
+            image: `(resource name, package)` tuple for reading a pinned image
+                reference from package resources.
             pull_policy: Image pull policy.
             build: Build configuration.
             entrypoint: Entrypoint arguments overriding the image default.
@@ -364,9 +368,12 @@ class ComposeConfigFile(YMLDictConfigFile):
         Returns:
             Service settings; the name is derived during assembly.
         """
+        comments = {}
+        comments_before = {}
         settings: dict[str, Any] = {}
         if image is not None:
-            settings["image"] = image
+            settings["image"] = self.image_from_resource(*image)
+            comments_before["image"] = YAMLLinter.I.disable_line_length()
         if pull_policy is not None:
             settings["pull_policy"] = pull_policy
         if build is not None:
@@ -409,7 +416,12 @@ class ComposeConfigFile(YMLDictConfigFile):
         if cap_add := list(cap_add):
             settings["cap_add"] = sorted(cap_add)
         settings["security_opt"] = list(security_opt)
-        return settings
+
+        return commented_map(
+            settings,
+            comments=comments,
+            comments_before=comments_before,
+        )
 
     def service_app_settings(self) -> dict[str, Any]:
         """Return the app service settings."""
@@ -423,6 +435,19 @@ class ComposeConfigFile(YMLDictConfigFile):
             "cpus": self.service_app_cpus(),
             "memory": self.service_app_memory(),
         }
+
+    def image_from_resource(self, name: str, package: ModuleType) -> str:
+        """Return the image reference from the resource content.
+
+        Args:
+            name: The name of the resource.
+            package: The Python package containing the resource.
+
+        Returns:
+            The image reference string.
+        """
+        url, tag, algo, digest = resource_content(name, package).splitlines()
+        return f"{url}:{tag}@{algo}:{digest}"
 
     def service_app_cap_add(self) -> list[str]:
         """Return capabilities to add to the app service."""
