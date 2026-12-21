@@ -397,7 +397,9 @@ class ComposeConfigFile(YMLDictConfigFile):
             volumes.sort(key=itemgetter("target"))
             settings["volumes"] = volumes
         if tmpfs := list(tmpfs):
-            settings["tmpfs"] = [f"/{path.as_posix()}:U,mode=700" for path in tmpfs]
+            settings["tmpfs"] = sorted(
+                (f"/{path.as_posix()}:U,mode=700" for path in tmpfs),
+            )
         if depends_on := depends_on or {}:
             settings["depends_on"] = sorted_dict(depends_on)
         if restart is not None:
