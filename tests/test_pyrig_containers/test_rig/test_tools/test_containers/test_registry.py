@@ -1,5 +1,8 @@
 """Test module."""
 
+import pytest
+import requests
+
 from pyrig_containers.rig.tools.containers.registry import ContainerRegistry
 
 
@@ -36,12 +39,16 @@ class TestContainerRegistry:
             == "ghcr.io/winipedia/pyrig-containers:latest"
         )
 
-    def test_image_url(self) -> None:
+    def test_image_url(
+        self,
+        *,
+        on_linux_and_latest_python_version_or_not_in_ci: bool,
+    ) -> None:
         """Test method."""
-        assert ContainerRegistry.I.image_url() == (
-            "https://img.shields.io/badge/GHCR-Container_Image-black"
-            "?logo=github&logoColor=white"
-        )
+        if not on_linux_and_latest_python_version_or_not_in_ci:
+            pytest.skip("Live badge check runs once in the CI matrix.")
+        response = requests.get(ContainerRegistry.I.image_url(), timeout=(3, 10))
+        assert response.status_code == 200  # noqa: PLR2004
 
     def test_link_url(self) -> None:
         """Test method."""

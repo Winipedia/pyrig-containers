@@ -1,6 +1,7 @@
 """Container registry identity and badge metadata for publishing images."""
 
 from typing import override
+from urllib.parse import urlencode
 
 from pyrig.rig.tools.base.tool import Group, Tool
 from pyrig.rig.tools.packages.manager import PackageManager
@@ -23,8 +24,22 @@ class ContainerRegistry(Tool):
 
     @override
     def image_url(self) -> str:
-        """Return the Shields.io badge URL for GHCR."""
-        return "https://img.shields.io/badge/GHCR-Container_Image-black?logo=github&logoColor=white"
+        """Return the Shields.io badge URL for GHCR pull statistics."""
+        owner = VersionController.I.repo_owner()
+        package = PackageManager.I.project_name()
+        badge_params = urlencode(
+            {
+                "url": (
+                    f"https://ghcr-badge.elias.eu.org/api/{owner}/{package}/{package}"
+                ),
+                "query": "downloadCount",
+                "label": "GHCR",
+                "logo": "github",
+                "logoColor": "white",
+                "color": "black",
+            },
+        )
+        return f"https://img.shields.io/badge/dynamic/json?{badge_params}"
 
     @override
     def link_url(self) -> str:
