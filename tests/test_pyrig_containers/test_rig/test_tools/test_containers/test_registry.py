@@ -45,6 +45,7 @@ class TestContainerRegistry:
         on_linux_and_latest_python_version_or_not_in_ci: bool,
     ) -> None:
         """Test method."""
+        assert ContainerRegistry.I.image_url()
         if not on_linux_and_latest_python_version_or_not_in_ci:
             pytest.skip("Live badge check runs once in the CI matrix.")
         response = requests.get(ContainerRegistry.I.image_url(), timeout=(3, 10))
